@@ -44,9 +44,9 @@ public class KineticWealthApp extends JFrame {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(new Font("SansSerif", Font.BOLD, 13));
-        tabs.addTab("1. Laboratorio Virtual Interactivo", buildSimulationWorkspace());
-        tabs.addTab("2. Marco Teórico Paso a Paso", new TheoryPanel());
-        tabs.addTab("3. Bibliografía y Referencias", buildBibliographyTab());
+        tabs.addTab("Laboratorio", buildSimulationWorkspace());
+        tabs.addTab("Marco Teórico", new TheoryPanel());
+        tabs.addTab("Bibliografía", buildBibliographyTab());
         add(tabs, BorderLayout.CENTER);
 
         updateEnsembleBanner();
@@ -96,7 +96,6 @@ public class KineticWealthApp extends JFrame {
     private JPanel buildSimulationWorkspace() {
         JPanel workspace = new JPanel(new BorderLayout());
 
-        // Banner superior explícito que cambia cuando se cambia de Ensamble
         ensembleBanner = new JPanel(new BorderLayout(12, 2));
         ensembleBanner.setBackground(new Color(22, 34, 56));
         ensembleBanner.setBorder(BorderFactory.createCompoundBorder(
@@ -109,7 +108,7 @@ public class KineticWealthApp extends JFrame {
         lblEnsembleTag.setForeground(new Color(96, 165, 250));
 
         lblEnsembleFormula = new JLabel();
-        lblEnsembleFormula.setFont(new Font("Monospaced", Font.BOLD, 12));
+        lblEnsembleFormula.setFont(new Font("Serif", Font.PLAIN, 14));
         lblEnsembleFormula.setForeground(new Color(248, 250, 252));
 
         ensembleBanner.add(lblEnsembleTag, BorderLayout.NORTH);
@@ -140,15 +139,15 @@ public class KineticWealthApp extends JFrame {
         WealthModel.EnsembleMode ens = model.getEnsembleMode();
         WealthModel.Regime reg = model.getRegime();
 
-        String lawNotation;
+        String lawHtml;
         if (reg == WealthModel.Regime.DRAGULESCU_YAKOVENKO) {
-            lawNotation = "P(m) = (1/T_e)·exp(-m/T_e)   |   λ = 0 (Sin ahorro)";
+            lawHtml = "<i>P</i>(<i>m</i>) = (1/<i>T</i><sub>e</sub>) exp(−<i>m</i>/<i>T</i><sub>e</sub>)  |  λ = 0";
         } else if (reg == WealthModel.Regime.CHAKRABORTI_CHAKRABARTI) {
             double lam = model.getUniformLambda();
             double nu = (1.0 + 2.0 * lam) / (1.0 - lam);
-            lawNotation = String.format("P_λ(m) = [1/Γ(ν)](ν/T_e)^ν m^(ν-1) e^(-νm/T_e)   |   λ = %.2f, ν = %.2f", lam, nu);
+            lawHtml = String.format("<i>P</i><sub>λ</sub>(<i>m</i>) = [1/Γ(ν)](ν/<i>T</i><sub>e</sub>)<sup>ν</sup> <i>m</i><sup>ν−1</sup> exp(−ν<i>m</i>/<i>T</i><sub>e</sub>)  |  λ = %.2f, ν = %.2f", lam, nu);
         } else {
-            lawNotation = "P(m) = ∫ ρ(λ) P_λ(m) dλ ~ m^(-2)   |   λ_i ~ U(0,1) (Cola de Pareto α = 1)";
+            lawHtml = "<i>P</i>(<i>m</i>) = ∫ ρ(λ) <i>P</i><sub>λ</sub>(<i>m</i>) dλ ~ <i>m</i><sup>−2</sup>  |  λ<sub><i>i</i></sub> ~ U(0,1) (Cola de Pareto α = 1)";
         }
 
         if (ens == WealthModel.EnsembleMode.MICROCANONICAL) {
@@ -160,7 +159,7 @@ public class KineticWealthApp extends JFrame {
             lblEnsembleTag.setForeground(new Color(96, 165, 250));
             lblEnsembleTag.setText(String.format("ENSAMBLE ACTIVO: MICROCANÓNICO M(N=%d, M=%.0f) — UNIVERSO AISLADO (ΔM = 0)",
                     model.getNumAgents(), model.getTotalWealth()));
-            lblEnsembleFormula.setText("Notación: Ω(M, N) = M^(N-1)/(N-1)!  |  Ligadura: Σ m_i = M  |  " + lawNotation);
+            lblEnsembleFormula.setText("<html>Ω(<i>M</i>, <i>N</i>) = <i>M</i><sup><i>N</i>−1</sup>/(<i>N</i>−1)!  |  Ligadura: Σ <i>m</i><sub><i>i</i></sub> = <i>M</i>  |  " + lawHtml + "</html>");
         } else if (ens == WealthModel.EnsembleMode.CANONICAL) {
             ensembleBanner.setBackground(new Color(18, 42, 38));
             ensembleBanner.setBorder(BorderFactory.createCompoundBorder(
@@ -168,10 +167,10 @@ public class KineticWealthApp extends JFrame {
                     new EmptyBorder(6, 14, 6, 14)
             ));
             lblEnsembleTag.setForeground(new Color(52, 211, 153));
-            lblEnsembleTag.setText(String.format("ENSAMBLE ACTIVO: CANÓNICO C(n=%d, T_e=%.2f) — SUB-SISTEMA ABIERTO EN BAÑO TÉRMICO (N - n = %d)",
+            lblEnsembleTag.setText(String.format("<html>ENSAMBLE ACTIVO: CANÓNICO C(n=%d, T<sub>e</sub>=%.2f) — SUB-SISTEMA EN BAÑO TÉRMICO (N − n = %d)</html>",
                     model.getSubEnsembleSize(), model.getEconomicTemperature(), model.getNumAgents() - model.getSubEnsembleSize()));
-            lblEnsembleFormula.setText(String.format("Notación: Z_n(β) = [Z_1(β)]^n = T_e^n  |  β = 1/T_e  |  Fluctuación teórica: σ/<M_n> = 1/√%d = %.3f  |  %s",
-                    model.getSubEnsembleSize(), 1.0 / Math.sqrt(model.getSubEnsembleSize()), lawNotation));
+            lblEnsembleFormula.setText(String.format("<html><i>Z</i><sub><i>n</i></sub>(β) = [<i>Z</i><sub>1</sub>(β)]<sup><i>n</i></sup> = <i>T</i><sub>e</sub><sup><i>n</i></sup>  |  β = 1/<i>T</i><sub>e</sub>  |  σ/⟨<i>M</i><sub><i>n</i></sub>⟩ = 1/√%d = %.3f  |  %s</html>",
+                    model.getSubEnsembleSize(), 1.0 / Math.sqrt(model.getSubEnsembleSize()), lawHtml));
         } else {
             ensembleBanner.setBackground(new Color(32, 28, 52));
             ensembleBanner.setBorder(BorderFactory.createCompoundBorder(
@@ -179,9 +178,9 @@ public class KineticWealthApp extends JFrame {
                     new EmptyBorder(6, 14, 6, 14)
             ));
             lblEnsembleTag.setForeground(new Color(192, 132, 252));
-            lblEnsembleTag.setText(String.format("EQUIVALENCIA DE ENSAMBLES: M(N=%d, M=%.0f) ≡ C(n=%d, T_e=%.2f) — LÍMITE TERMODINÁMICO",
+            lblEnsembleTag.setText(String.format("<html>EQUIVALENCIA DE ENSAMBLES: M(N=%d, M=%.0f) ≡ C(n=%d, T<sub>e</sub>=%.2f) — LÍMITE TERMODINÁMICO</html>",
                     model.getNumAgents(), model.getTotalWealth(), model.getSubEnsembleSize(), model.getEconomicTemperature()));
-            lblEnsembleFormula.setText("Notación: lim_{N→∞} Ω(M-m, N-1)/Ω(M, N) = e^(-βm) / Z_1(β)  |  " + lawNotation);
+            lblEnsembleFormula.setText("<html>lim<sub><i>N</i>→∞</sub> Ω(<i>M</i>−<i>m</i>, <i>N</i>−1)/Ω(<i>M</i>, <i>N</i>) = <i>e</i><sup>−β<i>m</i></sup> / <i>Z</i><sub>1</sub>(β)  |  " + lawHtml + "</html>");
         }
     }
 
@@ -192,7 +191,7 @@ public class KineticWealthApp extends JFrame {
         panel.setBorder(new EmptyBorder(10, 10, 10, 10));
 
         // 1. Selector Explícito de Ensamble Estadístico
-        JPanel ensBox = createBox("1. Selección de Ensamble Estadístico");
+        JPanel ensBox = createBox("Selección de Ensamble Estadístico");
         ensBox.setLayout(new GridLayout(3, 1, 4, 5));
         cmbEnsemble = new JComboBox<>(WealthModel.EnsembleMode.values());
         lblSubN = new JLabel("Tamaño sub-ensamble canónico (n): 150");
@@ -224,7 +223,7 @@ public class KineticWealthApp extends JFrame {
         panel.add(Box.createVerticalStrut(8));
 
         // 2. Control de Ejecución
-        JPanel execBox = createBox("2. Control de Simulación");
+        JPanel execBox = createBox("Control de Simulación");
         execBox.setLayout(new GridLayout(3, 2, 6, 6));
         JButton btnPause = new JButton("Pausar");
         JButton btnStep = new JButton("+1 MCS");
@@ -265,7 +264,7 @@ public class KineticWealthApp extends JFrame {
         panel.add(Box.createVerticalStrut(8));
 
         // 3. Parámetros Físicos
-        JPanel paramBox = createBox("3. Régimen Cinético y Parámetros");
+        JPanel paramBox = createBox("Régimen Cinético y Parámetros");
         paramBox.setLayout(new GridLayout(10, 1, 3, 4));
 
         cmbRegime = new JComboBox<>(WealthModel.Regime.values());
@@ -352,13 +351,13 @@ public class KineticWealthApp extends JFrame {
         panel.add(Box.createVerticalStrut(8));
 
         // 4. Experimentos Guiados
-        JPanel presetBox = createBox("4. Experimentos Guiados (1 Clic)");
+        JPanel presetBox = createBox("Experimentos Guiados (1 Clic)");
         presetBox.setLayout(new GridLayout(4, 1, 4, 5));
 
-        JButton exp1 = new JButton("Exp 1: Microcanónico M(N,M) & Semi-Log");
-        JButton exp2 = new JButton("Exp 2: Canónico C(n,T_e) & Fluctuaciones");
-        JButton exp3 = new JButton("Exp 3: Equivalencia M ≡ C (N ≫ n)");
-        JButton exp4 = new JButton("Exp 4: Ahorro Gamma (λ=0.60)");
+        JButton exp1 = new JButton("Microcanónico M(N,M) & Semi-Log");
+        JButton exp2 = new JButton("Canónico C(n,Tₑ) & Fluctuaciones");
+        JButton exp3 = new JButton("Equivalencia M ≡ C (N ≫ n)");
+        JButton exp4 = new JButton("Ahorro Gamma (λ = 0.60)");
 
         exp1.addActionListener(e -> {
             cmbEnsemble.setSelectedItem(WealthModel.EnsembleMode.MICROCANONICAL);
@@ -421,7 +420,7 @@ public class KineticWealthApp extends JFrame {
                 + "<li><b>Drăgulescu, A., & Yakovenko, V. M. (2000).</b> <i>Statistical mechanics of money.</i> The European Physical Journal B, 17(4), 723–729. <span style='color:#94a3b8;'>[Derivación original de la distribución exponencial de Boltzmann-Gibbs para intercambios monetarios conservativos].</span></li>"
                 + "<li><b>Chakraborti, A., & Chakrabarti, B. K. (2000).</b> <i>Statistical mechanics of money: how saving propensity affects its distribution.</i> The European Physical Journal B, 17(1), 167–170. <span style='color:#94a3b8;'>[Introducción de la propensión marginal al ahorro λ y transición hacia distribuciones tipo Gamma].</span></li>"
                 + "<li><b>Patriarca, M., Chakraborti, A., & Kaski, K. (2004).</b> <i>Statistical model with a standard Γ distribution.</i> Physical Review E, 70(1), 016104. <span style='color:#94a3b8;'>[Solución analítica exacta de la distribución Gamma y relación con grados de libertad efectivos ν(λ)].</span></li>"
-                + "<li><b>Chatterjee, A., Chakrabarti, B. K., & Manna, S. S. (2004).</b> <i>Pareto law in a kinetic model of market with random saving propensity.</i> Physica A: Statistical Mechanics and its Applications, 335(1-2), 155–163. <span style='color:#94a3b8;'>[Emergencia de leyes de potencias de Pareto bajo propensiones al ahorro heterogéneas λ<sub>i</sub>].</span></li>"
+                + "<li><b>Chatterjee, A., Chakrabarti, B. K., & Manna, S. S. (2004).</b> <i>Pareto law in a kinetic model of market with random saving propensity.</i> Physica A: Statistical Mechanics and its Applications, 335(1-2), 155–163. <span style='color:#94a3b8;'>[Emergencia de leyes de potencias de Pareto bajo propensiones al ahorro heterogéneas λ<sub><i>i</i></sub>].</span></li>"
                 + "<li><b>Yakovenko, V. M., & Rosser Jr, J. B. (2009).</b> <i>Colloquium: Statistical mechanics of money, wealth, and income.</i> Reviews of Modern Physics, 81(4), 1703–1725. <span style='color:#94a3b8;'>[Revisión integral de modelos cinéticos, datos empíricos y termodinámica económica].</span></li>"
                 + "</ol>"
 
@@ -429,7 +428,7 @@ public class KineticWealthApp extends JFrame {
                 + "<ol>"
                 + "<li><b>Pathria, R. K., & Beale, P. D. (2011).</b> <i>Statistical Mechanics</i> (3rd ed.). Academic Press / Elsevier. <span style='color:#94a3b8;'>[Capítulos 1–3: Ensambles microcanónico y canónico, volumen del espacio de fases y teorema de equipartición].</span></li>"
                 + "<li><b>Huang, K. (1987).</b> <i>Statistical Mechanics</i> (2nd ed.). John Wiley & Sons. <span style='color:#94a3b8;'>[Capítulo 3–4: Ecuación de transporte de Boltzmann, Teorema H y aproximación al equilibrio].</span></li>"
-                + "<li><b>Reif, F. (2009).</b> <i>Fundamentals of Statistical and Thermal Physics.</i> Waveland Press. <span style='color:#94a3b8;'>[Fluctuaciones estadísticas en sub-sistemas macroscópicos y escala 1/√N].</span></li>"
+                + "<li><b>Reif, F. (2009).</b> <i>Fundamentals of Statistical and Thermal Physics.</i> Waveland Press. <span style='color:#94a3b8;'>[Fluctuaciones estadísticas en sub-sistemas macroscópicos y escala 1/√<i>N</i>].</span></li>"
                 + "<li><b>Landau, L. D., & Lifshitz, E. M. (1980).</b> <i>Statistical Physics, Part 1</i> (Vol. 5, 3rd ed.). Butterworth-Heinemann. <span style='color:#94a3b8;'>[Principios fundamentales de distribución de Gibbs y entropía estadística].</span></li>"
                 + "<li><b>Callen, H. B. (1985).</b> <i>Thermodynamics and an Introduction to Thermostatistics</i> (2nd ed.). John Wiley & Sons. <span style='color:#94a3b8;'>[Postulados termodinámicos, Ley Cero y formalismo entrópico].</span></li>"
                 + "</ol>"

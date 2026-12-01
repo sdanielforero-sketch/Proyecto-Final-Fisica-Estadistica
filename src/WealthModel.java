@@ -9,8 +9,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public class WealthModel {
     public enum EnsembleMode {
         MICROCANONICAL("Microcanónico M(N, M) — Sistema Aislado"),
-        CANONICAL("Canónico C(n, T_e) — Sub-sistema en Baño Térmico"),
-        EQUIVALENCE("Equivalencia M(N, M) ≡ C(n, T_e) — Comparación");
+        CANONICAL("Canónico C(n, Tₑ) — Sub-sistema en Baño Térmico"),
+        EQUIVALENCE("Equivalencia M(N, M) ≡ C(n, Tₑ) — Comparación");
 
         private final String label;
         EnsembleMode(String label) { this.label = label; }
@@ -20,7 +20,7 @@ public class WealthModel {
     public enum Regime {
         DRAGULESCU_YAKOVENKO("Boltzmann-Gibbs (λ = 0)"),
         CHAKRABORTI_CHAKRABARTI("Ahorro Uniforme (λ > 0, Gamma)"),
-        HETEROGENEOUS_PARETO("Ahorro Heterogéneo (λ_i, Pareto)");
+        HETEROGENEOUS_PARETO("Ahorro Heterogéneo (λᵢ, Pareto)");
 
         private final String label;
         Regime(String label) { this.label = label; }
@@ -28,8 +28,8 @@ public class WealthModel {
     }
 
     public enum InitialCondition {
-        UNIFORM("Uniforme: m_i = 1.0 (S(0) = 0)"),
-        RANDOM_UNIFORM("Aleatoria: m_i ~ U(0, 2)"),
+        UNIFORM("Uniforme: mᵢ = 1.0 (S(0) = 0)"),
+        RANDOM_UNIFORM("Aleatoria: mᵢ ~ U(0, 2)"),
         CONCENTRATED_ELITE("Élite 1%: 1% posee el 100%");
 
         private final String label;
@@ -261,7 +261,7 @@ public class WealthModel {
     public void exportToCSV(File file) throws IOException {
         double binWidth = MAX_WEALTH_BIN / NUM_BINS;
         try (PrintWriter pw = new PrintWriter(file)) {
-            pw.println("m_centro,P_microcanonica,P_canonica_sub,P_teorica,T_e,Gini,Entropia_S");
+            pw.println("m_centro,P_microcanonica,P_canonica_sub,P_teorica,Te,Gini,Entropia_S");
             double te = getEconomicTemperature();
             double g = giniHistory.isEmpty() ? 0.0 : giniHistory.get(giniHistory.size() - 1);
             double s = entropyHistory.isEmpty() ? 0.0 : entropyHistory.get(entropyHistory.size() - 1);
