@@ -17,12 +17,23 @@ public class WealthModel {
         @Override public String toString() { return label; }
     }
 
-    private final int numAgents;
-    private final double[] wealth;
-    private final double[] savingPropensity;
-    private final double initialTotalWealth;
+    public enum InitialCondition {
+        UNIFORM("Uniforme: m_i = 1.0 (S(0) = 0)"),
+        RANDOM_UNIFORM("Aleatoria: m_i ~ U(0, 2)"),
+        CONCENTRATED_ELITE("Élite 1%: 1% posee el 100%");
+
+        private final String label;
+        InitialCondition(String label) { this.label = label; }
+        @Override public String toString() { return label; }
+    }
+
+    private int numAgents;
+    private double[] wealth;
+    private double[] savingPropensity;
+    private double initialTotalWealth;
 
     private Regime regime = Regime.DRAGULESCU_YAKOVENKO;
+    private InitialCondition initialCondition = InitialCondition.UNIFORM;
     private double uniformLambda = 0.40;
     private long mcsCount = 0;
 
@@ -31,29 +42,76 @@ public class WealthModel {
     private final double[] empiricalPdf = new double[NUM_BINS];
     private final double[] theoreticalPdf = new double[NUM_BINS];
 
-    private static final int MAX_HISTORY = 400;
+    private static final int MAX_HISTORY = 450;
     private final List<Double> entropyHistory = new ArrayList<>();
     private final List<Double> giniHistory = new ArrayList<>();
 
-    private final int subEnsembleSize = 100;
+    private int subEnsembleSize = 100;
     private long subSamples = 0;
     private double subMean = 0.0;
     private double subM2 = 0.0;
 
     public WealthModel(int numAgents) {
         this.numAgents = numAgents;
+        allocateArrays();
+        reset();
+    }
+
+    private void allocateArrays() {
         this.wealth = new double[numAgents];
         this.savingPropensity = new double[numAgents];
         this.initialTotalWealth = numAgents * 1.0;
+    }
+
+    public void setNumAgents(int newNumAgents) {
+        if (newNumAgents < 200) newNumAgents = 200;
+        this.numAgents = newNumAgents;
+        if (this.subEnsembleSize >= newNumAgents) {
+            this.subEnsembleSize = Math.max(10, newNumAgents / 10);
+        }
+        allocateArrays();
         reset();
+    }
+
+    public void setSubEnsembleSize(int newSubSize) {
+        this.subEnsembleSize = Math.min(Math.max(10, newSubSize), Math.max(10, numAgents / 2));
+        resetSubEnsembleStats();
+    }
+
+    public void setInitialCondition(InitialCondition ic) {
+        this.initialCondition = ic;
+        reset();
+    }
+
+    public InitialCondition getInitialCondition() {
+        return initialCondition;
     }
 
     public void reset() {
         ThreadLocalRandom rng = ThreadLocalRandom.current();
         for (int i = 0; i < numAgents; i++) {
-            wealth[i] = 1.0;
             savingPropensity[i] = rng.nextDouble(0.0, 0.99);
         }
+
+        if (initialCondition == InitialCondition.UNIFORM) {
+            Arrays.fill(wealth, 1.0);
+        } else if (initialCondition == InitialCondition.RANDOM_UNIFORM) {
+            double sum = 0.0;
+            for (int i = 0; i < numAgents; i++) {
+                wealth[i] = rng.nextDouble(0.0, 2.0);
+                sum += wealth[i];
+            }
+            double scale = initialTotalWealth / sum;
+            for (int i = 0; i < numAgents; i++) wealth[i] *= scale;
+        } else {
+            Arrays.fill(wealth, 0.0);
+            int eliteCount = Math.max(1, numAgents / 100);
+            double share = initialTotalWealth / eliteCount;
+            for (int i = 0; i < eliteCount; i++) {
+                wealth[i] = share;
+            }
+        }
+
         mcsCount = 0;
         entropyHistory.clear();
         giniHistory.clear();
@@ -96,6 +154,12 @@ public class WealthModel {
         }
         mcsCount++;
         updateObservables();
+    }
+
+    public void stepMultipleMCS(int steps) {
+        for (int s = 0; s < steps; s++) {
+            stepMCS();
+        }
     }
 
     private void updateObservables() {
@@ -179,10 +243,13 @@ public class WealthModel {
     public void exportToCSV(File file) throws IOException {
         double binWidth = MAX_WEALTH_BIN / NUM_BINS;
         try (PrintWriter pw = new PrintWriter(file)) {
-            pw.println("m_centro,P_empirica,P_teorica");
+            pw.println("m_centro,P_empirica,P_teorica,T_e,Gini,Entropia_S");
+            double te = getEconomicTemperature();
+            double g = giniHistory.isEmpty() ? 0.0 : giniHistory.get(giniHistory.size() - 1);
+            double s = entropyHistory.isEmpty() ? 0.0 : entropyHistory.get(entropyHistory.size() - 1);
             for (int k = 0; k < NUM_BINS; k++) {
                 double m = (k + 0.5) * binWidth;
-                pw.printf("%.4f,%.6f,%.6f%n", m, empiricalPdf[k], theoreticalPdf[k]);
+                pw.printf("%.4f,%.6f,%.6f,%.4f,%.4f,%.4f%n", m, empiricalPdf[k], theoreticalPdf[k], te, g, s);
             }
         }
     }
@@ -198,6 +265,12 @@ public class WealthModel {
         double sum = 0.0;
         for (double w : wealth) sum += w;
         return sum / numAgents;
+    }
+
+    public double getTheoreticalMode() {
+        if (regime != Regime.CHAKRABORTI_CHAKRABARTI) return 0.0;
+        double te = getEconomicTemperature();
+        return ((3.0 * uniformLambda) / (1.0 + 2.0 * uniformLambda)) * te;
     }
 
     public double getConservationError() {
