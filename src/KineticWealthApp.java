@@ -28,6 +28,7 @@ public class KineticWealthApp extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1260, 780);
         setLocationRelativeTo(null);
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         model = new WealthModel(10000);
         distPanel = new DistributionPanel(model);
