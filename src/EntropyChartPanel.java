@@ -10,9 +10,9 @@ public class EntropyChartPanel extends JPanel {
     private boolean showGiniCurve = true;
     private int hoverIdx = -1;
 
-    private static final int PAD_LEFT = 55;
+    private static final int PAD_LEFT = 58;
     private static final int PAD_RIGHT = 30;
-    private static final int PAD_TOP = 38;
+    private static final int PAD_TOP = 42;
     private static final int PAD_BOTTOM = 35;
 
     public EntropyChartPanel(WealthModel model) {
@@ -63,6 +63,7 @@ public class EntropyChartPanel extends JPanel {
         if (plotW <= 0 || plotH <= 0) return;
 
         double maxS = Math.log(WealthModel.NUM_BINS);
+        WealthModel.EnsembleMode ens = model.getEnsembleMode();
 
         g2.setColor(new Color(35, 42, 55));
         for (int i = 0; i <= 4; i++) {
@@ -123,29 +124,46 @@ public class EntropyChartPanel extends JPanel {
         g2.drawLine(PAD_LEFT, PAD_TOP, PAD_LEFT, PAD_TOP + plotH);
 
         g2.setFont(new Font("SansSerif", Font.BOLD, 13));
-        g2.drawString("Relajación al Equilibrio (Teorema H): Entropía S(t) [verde] y Gini G(t) [rojo]", PAD_LEFT, 24);
+        String chartTitle = (ens == WealthModel.EnsembleMode.CANONICAL)
+                ? "Termodinámica Canónica C(n, T_e): Fluctuaciones Térmicas y Evolución de S(t) [verde] / G(t) [rojo]"
+                : "Relajación Irreversible (Teorema H: dS/dt ≥ 0): Entropía S(t) [verde] y Coeficiente Gini G(t) [rojo]";
+        g2.drawString(chartTitle, PAD_LEFT, 22);
 
         double currentS = sHist.isEmpty() ? 0.0 : sHist.get(sHist.size() - 1);
         double currentG = gHist.isEmpty() ? 0.0 : gHist.get(gHist.size() - 1);
         double relFluct = model.getSubEnsembleRelativeFluctuation();
         double theoFluct = 1.0 / Math.sqrt(model.getSubEnsembleSize());
+        double expectedSubM = model.getSubEnsembleSize() * model.getEconomicTemperature();
 
-        int hudX = PAD_LEFT + plotW - 365;
-        int hudY = PAD_TOP + 10;
-        g2.setColor(new Color(24, 30, 42, 235));
-        g2.fillRoundRect(hudX, hudY, 355, 118, 10, 10);
-        g2.setColor(new Color(70, 85, 110));
-        g2.drawRoundRect(hudX, hudY, 355, 118, 10, 10);
+        int hudW = 395;
+        int hudH = 136;
+        int hudX = PAD_LEFT + plotW - hudW - 6;
+        int hudY = PAD_TOP + 8;
+        g2.setColor(new Color(22, 28, 40, 238));
+        g2.fillRoundRect(hudX, hudY, hudW, hudH, 10, 10);
+        g2.setColor(ens == WealthModel.EnsembleMode.CANONICAL ? new Color(16, 185, 129) : new Color(59, 130, 246));
+        g2.drawRoundRect(hudX, hudY, hudW, hudH, 10, 10);
 
-        g2.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
         g2.setColor(new Color(230, 235, 245));
-        g2.drawString(String.format("Tiempo MCS (t)    : %d (N = %d)", model.getMcsCount(), model.getNumAgents()), hudX + 12, hudY + 20);
-        g2.drawString(String.format("Temp. Económ. T_e : %.4f", model.getEconomicTemperature()), hudX + 12, hudY + 38);
-        g2.drawString(String.format("Entropía S(t)     : %.4f (S_max=%.2f)", currentS, maxS), hudX + 12, hudY + 56);
-        g2.drawString(String.format("Coeficiente Gini  : %.4f", currentG), hudX + 12, hudY + 74);
-        g2.drawString(String.format("Error Conserv. ΔM : %.2e", model.getConservationError()), hudX + 12, hudY + 92);
-        g2.setColor(new Color(241, 196, 15));
-        String fluctStr = Double.isNaN(relFluct) ? "Calculando..." : String.format("%.4f (1/√%d = %.3f)", relFluct, model.getSubEnsembleSize(), theoFluct);
-        g2.drawString("Fluct. σ/<M_sub>  : " + fluctStr, hudX + 12, hudY + 110);
+        g2.drawString(String.format("Tiempo MCS (t)     : %d  (N = %d, n = %d)", model.getMcsCount(), model.getNumAgents(), model.getSubEnsembleSize()), hudX + 12, hudY + 19);
+        g2.drawString(String.format("Temp. Económ. T_e  : %.4f  (β = 1/T_e = %.2f)", model.getEconomicTemperature(), 1.0 / model.getEconomicTemperature()), hudX + 12, hudY + 37);
+        g2.drawString(String.format("Entropía S(t)      : %.4f  (S_eq ≈ 3.28)", currentS), hudX + 12, hudY + 55);
+        g2.drawString(String.format("Coeficiente Gini   : %.4f", currentG), hudX + 12, hudY + 73);
+
+        // Línea resaltada según el ensamble activo
+        if (ens == WealthModel.EnsembleMode.MICROCANONICAL) {
+            g2.setColor(new Color(96, 165, 250));
+            g2.drawString(String.format("[M] Conservación   : M = %.0f | ΔM/M = %.2e", model.getTotalWealth(), model.getConservationError()), hudX + 12, hudY + 93);
+            g2.setColor(new Color(148, 163, 184));
+            String fluctStr = Double.isNaN(relFluct) ? "Calculando..." : String.format("%.4f (1/√%d = %.3f)", relFluct, model.getSubEnsembleSize(), theoFluct);
+            g2.drawString("[C] Fluct. σ/<M_n> : " + fluctStr, hudX + 12, hudY + 113);
+        } else {
+            g2.setColor(new Color(52, 211, 153));
+            g2.drawString(String.format("[C] Sub-sistema M_n: %.2f (Esperado <M_n> = %.1f)", model.getLastSubWealth(), expectedSubM), hudX + 12, hudY + 93);
+            g2.setColor(new Color(241, 196, 15));
+            String fluctStr = Double.isNaN(relFluct) ? "Calculando..." : String.format("%.4f (Teo 1/√%d = %.3f)", relFluct, model.getSubEnsembleSize(), theoFluct);
+            g2.drawString("[C] Fluct. σ/<M_n> : " + fluctStr, hudX + 12, hudY + 113);
+        }
     }
 }

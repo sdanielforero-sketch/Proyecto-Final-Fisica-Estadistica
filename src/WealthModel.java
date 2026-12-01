@@ -7,10 +7,20 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class WealthModel {
+    public enum EnsembleMode {
+        MICROCANONICAL("Microcanónico M(N, M) — Sistema Aislado"),
+        CANONICAL("Canónico C(n, T_e) — Sub-sistema en Baño Térmico"),
+        EQUIVALENCE("Equivalencia M(N, M) ≡ C(n, T_e) — Comparación");
+
+        private final String label;
+        EnsembleMode(String label) { this.label = label; }
+        @Override public String toString() { return label; }
+    }
+
     public enum Regime {
         DRAGULESCU_YAKOVENKO("Boltzmann-Gibbs (λ = 0)"),
-        CHAKRABORTI_CHAKRABARTI("Ahorro Constante (Gamma)"),
-        HETEROGENEOUS_PARETO("Ahorro Heterogéneo λ_i (Pareto)");
+        CHAKRABORTI_CHAKRABARTI("Ahorro Uniforme (λ > 0, Gamma)"),
+        HETEROGENEOUS_PARETO("Ahorro Heterogéneo (λ_i, Pareto)");
 
         private final String label;
         Regime(String label) { this.label = label; }
@@ -32,6 +42,7 @@ public class WealthModel {
     private double[] savingPropensity;
     private double initialTotalWealth;
 
+    private EnsembleMode ensembleMode = EnsembleMode.MICROCANONICAL;
     private Regime regime = Regime.DRAGULESCU_YAKOVENKO;
     private InitialCondition initialCondition = InitialCondition.UNIFORM;
     private double uniformLambda = 0.40;
@@ -39,14 +50,16 @@ public class WealthModel {
 
     public static final int NUM_BINS = 60;
     public static final double MAX_WEALTH_BIN = 6.0;
-    private final double[] empiricalPdf = new double[NUM_BINS];
+    private final double[] empiricalPdfGlobal = new double[NUM_BINS];
+    private final double[] empiricalPdfCanonical = new double[NUM_BINS];
     private final double[] theoreticalPdf = new double[NUM_BINS];
 
     private static final int MAX_HISTORY = 450;
     private final List<Double> entropyHistory = new ArrayList<>();
     private final List<Double> giniHistory = new ArrayList<>();
 
-    private int subEnsembleSize = 100;
+    private int subEnsembleSize = 150;
+    private double lastSubWealth = 150.0;
     private long subSamples = 0;
     private double subMean = 0.0;
     private double subM2 = 0.0;
@@ -64,27 +77,24 @@ public class WealthModel {
     }
 
     public void setNumAgents(int newNumAgents) {
-        if (newNumAgents < 200) newNumAgents = 200;
+        if (newNumAgents < 400) newNumAgents = 400;
         this.numAgents = newNumAgents;
-        if (this.subEnsembleSize >= newNumAgents) {
-            this.subEnsembleSize = Math.max(10, newNumAgents / 10);
+        if (this.subEnsembleSize >= newNumAgents / 2) {
+            this.subEnsembleSize = Math.max(20, newNumAgents / 10);
         }
         allocateArrays();
         reset();
     }
 
     public void setSubEnsembleSize(int newSubSize) {
-        this.subEnsembleSize = Math.min(Math.max(10, newSubSize), Math.max(10, numAgents / 2));
+        this.subEnsembleSize = Math.min(Math.max(20, newSubSize), Math.max(20, numAgents / 2));
         resetSubEnsembleStats();
+        updateObservables();
     }
 
     public void setInitialCondition(InitialCondition ic) {
         this.initialCondition = ic;
         reset();
-    }
-
-    public InitialCondition getInitialCondition() {
-        return initialCondition;
     }
 
     public void reset() {
@@ -164,12 +174,16 @@ public class WealthModel {
 
     private void updateObservables() {
         double binWidth = MAX_WEALTH_BIN / NUM_BINS;
-        int[] counts = new int[NUM_BINS];
+        int[] globalCounts = new int[NUM_BINS];
+        int[] canonCounts = new int[NUM_BINS];
 
-        for (double w : wealth) {
-            int bin = (int) (w / binWidth);
+        for (int i = 0; i < numAgents; i++) {
+            int bin = (int) (wealth[i] / binWidth);
             if (bin >= 0 && bin < NUM_BINS) {
-                counts[bin]++;
+                globalCounts[bin]++;
+                if (i < subEnsembleSize) {
+                    canonCounts[bin]++;
+                }
             }
         }
 
@@ -179,11 +193,14 @@ public class WealthModel {
         double nu = (1.0 + 2.0 * activeLambda) / (1.0 - activeLambda);
 
         for (int k = 0; k < NUM_BINS; k++) {
-            double prob = (double) counts[k] / numAgents;
-            empiricalPdf[k] = prob / binWidth;
-            if (prob > 0) {
-                shannonEntropy -= prob * Math.log(prob);
+            double probGlobal = (double) globalCounts[k] / numAgents;
+            empiricalPdfGlobal[k] = probGlobal / binWidth;
+            if (probGlobal > 0) {
+                shannonEntropy -= probGlobal * Math.log(probGlobal);
             }
+
+            double probCanon = (double) canonCounts[k] / subEnsembleSize;
+            empiricalPdfCanonical[k] = probCanon / binWidth;
 
             double mCenter = (k + 0.5) * binWidth;
             if (regime == Regime.HETEROGENEOUS_PARETO) {
@@ -208,6 +225,7 @@ public class WealthModel {
         for (int i = 0; i < subEnsembleSize; i++) {
             subWealth += wealth[i];
         }
+        lastSubWealth = subWealth;
         subSamples++;
         double delta = subWealth - subMean;
         subMean += delta / subSamples;
@@ -243,20 +261,23 @@ public class WealthModel {
     public void exportToCSV(File file) throws IOException {
         double binWidth = MAX_WEALTH_BIN / NUM_BINS;
         try (PrintWriter pw = new PrintWriter(file)) {
-            pw.println("m_centro,P_empirica,P_teorica,T_e,Gini,Entropia_S");
+            pw.println("m_centro,P_microcanonica,P_canonica_sub,P_teorica,T_e,Gini,Entropia_S");
             double te = getEconomicTemperature();
             double g = giniHistory.isEmpty() ? 0.0 : giniHistory.get(giniHistory.size() - 1);
             double s = entropyHistory.isEmpty() ? 0.0 : entropyHistory.get(entropyHistory.size() - 1);
             for (int k = 0; k < NUM_BINS; k++) {
                 double m = (k + 0.5) * binWidth;
-                pw.printf("%.4f,%.6f,%.6f,%.4f,%.4f,%.4f%n", m, empiricalPdf[k], theoreticalPdf[k], te, g, s);
+                pw.printf("%.4f,%.6f,%.6f,%.6f,%.4f,%.4f,%.4f%n",
+                        m, empiricalPdfGlobal[k], empiricalPdfCanonical[k], theoreticalPdf[k], te, g, s);
             }
         }
     }
 
     public int getNumAgents() { return numAgents; }
+    public double getTotalWealth() { return initialTotalWealth; }
     public long getMcsCount() { return mcsCount; }
-    public double[] getEmpiricalPdf() { return empiricalPdf; }
+    public double[] getEmpiricalPdfGlobal() { return empiricalPdfGlobal; }
+    public double[] getEmpiricalPdfCanonical() { return empiricalPdfCanonical; }
     public double[] getTheoreticalPdf() { return theoreticalPdf; }
     public List<Double> getEntropyHistory() { return entropyHistory; }
     public List<Double> getGiniHistory() { return giniHistory; }
@@ -279,6 +300,8 @@ public class WealthModel {
         return Math.abs(sum - initialTotalWealth) / initialTotalWealth;
     }
 
+    public double getLastSubWealth() { return lastSubWealth; }
+
     public double getSubEnsembleRelativeFluctuation() {
         if (subSamples < 2 || subMean <= 0) return Double.NaN;
         double stdDev = Math.sqrt(subM2 / (subSamples - 1));
@@ -286,11 +309,15 @@ public class WealthModel {
     }
 
     public int getSubEnsembleSize() { return subEnsembleSize; }
+    public EnsembleMode getEnsembleMode() { return ensembleMode; }
+    public void setEnsembleMode(EnsembleMode ensembleMode) { this.ensembleMode = ensembleMode; }
+
     public Regime getRegime() { return regime; }
     public void setRegime(Regime regime) {
         this.regime = regime;
         resetSubEnsembleStats();
     }
+
     public double getUniformLambda() { return uniformLambda; }
     public void setUniformLambda(double uniformLambda) {
         this.uniformLambda = uniformLambda;

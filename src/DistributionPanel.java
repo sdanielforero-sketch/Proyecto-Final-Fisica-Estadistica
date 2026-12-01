@@ -9,9 +9,9 @@ public class DistributionPanel extends JPanel {
     private boolean semiLogScale = false;
     private int hoverBin = -1;
 
-    private static final int PAD_LEFT = 55;
+    private static final int PAD_LEFT = 58;
     private static final int PAD_RIGHT = 30;
-    private static final int PAD_TOP = 38;
+    private static final int PAD_TOP = 46;
     private static final int PAD_BOTTOM = 38;
 
     public DistributionPanel(WealthModel model) {
@@ -60,7 +60,9 @@ public class DistributionPanel extends JPanel {
         int plotH = h - PAD_TOP - PAD_BOTTOM;
         if (plotW <= 0 || plotH <= 0) return;
 
-        double[] emp = model.getEmpiricalPdf();
+        WealthModel.EnsembleMode ens = model.getEnsembleMode();
+        double[] empGlobal = model.getEmpiricalPdfGlobal();
+        double[] empCanon = model.getEmpiricalPdfCanonical();
         double[] teo = model.getTheoreticalPdf();
         int bins = WealthModel.NUM_BINS;
 
@@ -73,14 +75,21 @@ public class DistributionPanel extends JPanel {
         double maxY = semiLogScale ? 1.0 : 1.5;
         double minY = semiLogScale ? -6.0 : 0.0;
         if (!semiLogScale) {
-            for (double v : emp) maxY = Math.max(maxY, v * 1.15);
+            double[] primary = (ens == WealthModel.EnsembleMode.CANONICAL) ? empCanon : empGlobal;
+            for (double v : primary) maxY = Math.max(maxY, v * 1.15);
         }
 
         double barW = (double) plotW / bins;
 
+        // Histograma principal según el ensamble seleccionado
+        double[] activeBars = (ens == WealthModel.EnsembleMode.CANONICAL) ? empCanon : empGlobal;
+        Color barBaseColor = (ens == WealthModel.EnsembleMode.CANONICAL)
+                ? new Color(16, 185, 129, 195)   // Verde esmeralda para Canónico C(n, T_e)
+                : new Color(52, 152, 219, 195);  // Azul para Microcanónico M(N, M)
+
         for (int k = 0; k < bins; k++) {
-            if (emp[k] <= 0) continue;
-            double val = semiLogScale ? Math.log(emp[k]) : emp[k];
+            if (activeBars[k] <= 0) continue;
+            double val = semiLogScale ? Math.log(activeBars[k]) : activeBars[k];
             if (val < minY) continue;
 
             double norm = (val - minY) / (maxY - minY);
@@ -88,30 +97,42 @@ public class DistributionPanel extends JPanel {
             int x = PAD_LEFT + (int) (k * barW);
             int bw = Math.max(2, (int) Math.ceil(barW) - 1);
 
-            if (k == hoverBin) {
-                g2.setColor(new Color(102, 204, 255, 240));
-            } else {
-                g2.setColor(new Color(52, 152, 219, 195));
-            }
+            g2.setColor(k == hoverBin ? new Color(125, 211, 252, 245) : barBaseColor);
             g2.fillRect(x, PAD_TOP + plotH - barH, bw, barH);
+        }
+
+        // En modo Equivalencia (M ≡ C), superponer el contorno del sub-ensamble canónico
+        if (ens == WealthModel.EnsembleMode.EQUIVALENCE) {
+            g2.setColor(new Color(45, 212, 191, 230));
+            g2.setStroke(new BasicStroke(1.8f));
+            for (int k = 0; k < bins; k++) {
+                if (empCanon[k] <= 0) continue;
+                double val = semiLogScale ? Math.log(empCanon[k]) : empCanon[k];
+                if (val < minY) continue;
+                double norm = (val - minY) / (maxY - minY);
+                int barH = (int) (Math.min(1.0, norm) * plotH);
+                int x = PAD_LEFT + (int) (k * barW);
+                int bw = Math.max(2, (int) Math.ceil(barW) - 1);
+                g2.drawRect(x, PAD_TOP + plotH - barH, bw, barH);
+            }
         }
 
         // Línea de moda teórica si lambda > 0
         double mode = model.getTheoreticalMode();
         if (mode > 0 && mode < WealthModel.MAX_WEALTH_BIN) {
             int modeX = PAD_LEFT + (int) ((mode / WealthModel.MAX_WEALTH_BIN) * plotW);
-            g2.setColor(new Color(46, 204, 113, 180));
+            g2.setColor(new Color(167, 243, 208, 200));
             Stroke old = g2.getStroke();
             g2.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 0, new float[]{5, 5}, 0));
             g2.drawLine(modeX, PAD_TOP, modeX, PAD_TOP + plotH);
             g2.setStroke(old);
-            g2.setFont(new Font("SansSerif", Font.PLAIN, 10));
-            g2.drawString(String.format("Moda = %.2f", mode), modeX + 4, PAD_TOP + 14);
+            g2.setFont(new Font("SansSerif", Font.BOLD, 10));
+            g2.drawString(String.format("m_moda = %.2f T_e", mode), modeX + 4, PAD_TOP + 15);
         }
 
         // Curva teórica analítica
         g2.setColor(new Color(241, 196, 15));
-        g2.setStroke(new BasicStroke(2.4f));
+        g2.setStroke(new BasicStroke(2.5f));
         for (int k = 0; k < bins - 1; k++) {
             if (Double.isNaN(teo[k]) || Double.isNaN(teo[k + 1])) continue;
             if (teo[k] <= 0 || teo[k + 1] <= 0) continue;
@@ -133,54 +154,99 @@ public class DistributionPanel extends JPanel {
         g2.drawLine(PAD_LEFT, PAD_TOP + plotH, PAD_LEFT + plotW, PAD_TOP + plotH);
         g2.drawLine(PAD_LEFT, PAD_TOP, PAD_LEFT, PAD_TOP + plotH);
 
+        // Título explícito con notación del ensamble activo
         g2.setFont(new Font("SansSerif", Font.BOLD, 13));
-        String title = semiLogScale
-                ? "Distribución Estacionaria Semi-Log: ln P(m) vs m (Pendiente = -1/T_e)"
-                : "Distribución de Riqueza P(m) vs Predicción Analítica";
-        g2.drawString(title, PAD_LEFT, 24);
+        String title;
+        if (ens == WealthModel.EnsembleMode.MICROCANONICAL) {
+            title = String.format("Ensamble Microcanónico M(N=%d, M=%.0f) — Proyección en el Símplex: P(m) = Ω(M-m, N-1)/Ω(M, N)",
+                    model.getNumAgents(), model.getTotalWealth());
+        } else if (ens == WealthModel.EnsembleMode.CANONICAL) {
+            title = String.format("Ensamble Canónico C(n=%d, T_e=%.2f) — Sub-sistema en Baño (N-n=%d): P(m) = e^(-βm) / Z_1(β)",
+                    model.getSubEnsembleSize(), model.getEconomicTemperature(), model.getNumAgents() - model.getSubEnsembleSize());
+        } else {
+            title = String.format("Equivalencia de Ensambles M(N=%d) ≡ C(n=%d) — Límite Termodinámico (N ≫ n)",
+                    model.getNumAgents(), model.getSubEnsembleSize());
+        }
+        g2.drawString(title, PAD_LEFT, 20);
 
-        // Leyenda superior derecha
-        int legX = PAD_LEFT + plotW - 220;
-        int legY = PAD_TOP + 8;
-        g2.setColor(new Color(26, 32, 44, 220));
-        g2.fillRoundRect(legX, legY, 210, 48, 8, 8);
-        g2.setColor(new Color(65, 80, 105));
-        g2.drawRoundRect(legX, legY, 210, 48, 8, 8);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        g2.setColor(new Color(52, 152, 219));
-        g2.fillRect(legX + 10, legY + 10, 12, 10);
-        g2.setColor(Color.WHITE);
-        g2.drawString("Histograma Empírico (Monte Carlo)", legX + 28, legY + 19);
-        g2.setColor(new Color(241, 196, 15));
-        g2.fillRect(legX + 10, legY + 29, 12, 3);
-        g2.setColor(Color.WHITE);
-        g2.drawString("Solución Analítica (BG / Gamma)", legX + 28, legY + 35);
+        g2.setColor(new Color(148, 163, 184));
+        String subTitle = semiLogScale
+                ? "Representación Semi-Logarítmica: ln P(m) vs m  (Pendiente lineal = -β = -1/T_e)"
+                : "Densidad de Probabilidad P(m) vs Riqueza Individual m";
+        g2.drawString(subTitle, PAD_LEFT, 36);
+
+        // Leyenda explícita superior derecha
+        int legW = 245;
+        int legH = (ens == WealthModel.EnsembleMode.EQUIVALENCE) ? 66 : 50;
+        int legX = PAD_LEFT + plotW - legW - 6;
+        int legY = PAD_TOP + 8;
+        g2.setColor(new Color(22, 28, 40, 230));
+        g2.fillRoundRect(legX, legY, legW, legH, 8, 8);
+        g2.setColor(new Color(71, 85, 105));
+        g2.drawRoundRect(legX, legY, legW, legH, 8, 8);
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
+
+        if (ens == WealthModel.EnsembleMode.MICROCANONICAL) {
+            g2.setColor(new Color(52, 152, 219));
+            g2.fillRect(legX + 10, legY + 10, 12, 10);
+            g2.setColor(Color.WHITE);
+            g2.drawString("M(N): Universo Aislado (N agentes)", legX + 28, legY + 19);
+            g2.setColor(new Color(241, 196, 15));
+            g2.fillRect(legX + 10, legY + 30, 12, 3);
+            g2.setColor(Color.WHITE);
+            g2.drawString("Límite analítico (N → ∞)", legX + 28, legY + 36);
+        } else if (ens == WealthModel.EnsembleMode.CANONICAL) {
+            g2.setColor(new Color(16, 185, 129));
+            g2.fillRect(legX + 10, legY + 10, 12, 10);
+            g2.setColor(Color.WHITE);
+            g2.drawString("C(n): Sub-sistema abierto (n agentes)", legX + 28, legY + 19);
+            g2.setColor(new Color(241, 196, 15));
+            g2.fillRect(legX + 10, legY + 30, 12, 3);
+            g2.setColor(Color.WHITE);
+            g2.drawString("Factor de Boltzmann e^(-βm)/Z_1", legX + 28, legY + 36);
+        } else {
+            g2.setColor(new Color(52, 152, 219));
+            g2.fillRect(legX + 10, legY + 10, 12, 10);
+            g2.setColor(Color.WHITE);
+            g2.drawString("Microcanónico M(N) — Global", legX + 28, legY + 19);
+            g2.setColor(new Color(45, 212, 191));
+            g2.drawRect(legX + 10, legY + 27, 12, 10);
+            g2.setColor(Color.WHITE);
+            g2.drawString("Canónico C(n) — Sub-ensamble", legX + 28, legY + 36);
+            g2.setColor(new Color(241, 196, 15));
+            g2.fillRect(legX + 10, legY + 48, 12, 3);
+            g2.setColor(Color.WHITE);
+            g2.drawString("Predicción teórica exacta", legX + 28, legY + 54);
+        }
 
         // Tooltip interactivo al pasar el cursor
         if (hoverBin >= 0 && hoverBin < bins) {
             double binWidth = WealthModel.MAX_WEALTH_BIN / bins;
             double mVal = (hoverBin + 0.5) * binWidth;
-            double pEmp = emp[hoverBin];
+            double pMic = empGlobal[hoverBin];
+            double pCan = empCanon[hoverBin];
             double pTeo = teo[hoverBin];
 
-            int tipX = Math.min(PAD_LEFT + plotW - 225, PAD_LEFT + (int) ((hoverBin + 0.5) * barW) + 10);
-            int tipY = PAD_TOP + 62;
-            g2.setColor(new Color(15, 20, 28, 240));
-            g2.fillRoundRect(tipX, tipY, 215, 68, 8, 8);
+            int tipX = Math.min(PAD_LEFT + plotW - 235, PAD_LEFT + (int) ((hoverBin + 0.5) * barW) + 10);
+            int tipY = PAD_TOP + legH + 16;
+            g2.setColor(new Color(15, 20, 28, 242));
+            g2.fillRoundRect(tipX, tipY, 225, 84, 8, 8);
             g2.setColor(new Color(102, 204, 255));
-            g2.drawRoundRect(tipX, tipY, 215, 68, 8, 8);
+            g2.drawRoundRect(tipX, tipY, 225, 84, 8, 8);
 
             g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
             g2.setColor(Color.WHITE);
-            g2.drawString(String.format("Riqueza m      : %.3f T_e", mVal), tipX + 10, tipY + 18);
-            g2.drawString(String.format("P_emp(m)       : %.4f", pEmp), tipX + 10, tipY + 36);
+            g2.drawString(String.format("Riqueza m       : %.3f T_e", mVal), tipX + 10, tipY + 18);
+            g2.drawString(String.format("P_Micro M(N)    : %.4f", pMic), tipX + 10, tipY + 36);
+            g2.drawString(String.format("P_Canon C(n)    : %.4f", pCan), tipX + 10, tipY + 54);
             String teoStr = Double.isNaN(pTeo) ? "N/A (Pareto)" : String.format("%.4f", pTeo);
-            g2.drawString("P_teórica(m)   : " + teoStr, tipX + 10, tipY + 54);
+            g2.drawString("P_Teórica       : " + teoStr, tipX + 10, tipY + 72);
         }
 
         g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
         g2.setColor(new Color(180, 190, 205));
-        g2.drawString("Riqueza individual m (en unidades de temperatura económica T_e)", PAD_LEFT + plotW / 2 - 150, h - 10);
+        g2.drawString("Riqueza individual m (en unidades de temperatura económica T_e = M/N)", PAD_LEFT + plotW / 2 - 170, h - 10);
         g2.drawString(String.format("%.1f", maxY), 14, PAD_TOP + 10);
         g2.drawString(String.format("%.1f", minY), 14, PAD_TOP + plotH);
         g2.drawString(String.format("%.1f", WealthModel.MAX_WEALTH_BIN), PAD_LEFT + plotW - 15, PAD_TOP + plotH + 15);
