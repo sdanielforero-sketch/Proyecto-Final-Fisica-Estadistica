@@ -1,0 +1,5 @@
+{
+  "name": "Laboratorio Econofisica UD",
+  "postAttachCommand": "bash run.sh",
+  "forwardPorts": [6080]
+}
