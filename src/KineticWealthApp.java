@@ -1,7 +1,5 @@
 import java.awt.*;
-import java.awt.image.BufferedImage;
 import java.io.File;
-import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
@@ -41,7 +39,7 @@ public class KineticWealthApp extends JFrame {
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(new Font("SansSerif", Font.BOLD, 13));
         tabs.addTab("1. Laboratorio Virtual Interactivo", buildSimulationWorkspace());
-        tabs.addTab("2. Marco Teórico (Mecánica Estadística)", buildTheoryTab());
+        tabs.addTab("2. Marco Teórico (Mecánica Estadística)", new TheoryPanel());
         tabs.addTab("3. Bibliografía y Referencias", buildBibliographyTab());
         add(tabs, BorderLayout.CENTER);
 
@@ -57,64 +55,18 @@ public class KineticWealthApp extends JFrame {
     }
 
     private JPanel buildInstitutionalHeader() {
-        JPanel header = new JPanel(new BorderLayout(14, 0));
+        JPanel header = new JPanel(new BorderLayout());
         header.setBackground(new Color(14, 22, 36));
         header.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 2, 0, new Color(212, 175, 55)),
-                new EmptyBorder(8, 16, 8, 16)
+                BorderFactory.createMatteBorder(0, 5, 2, 0, new Color(212, 175, 55)),
+                new EmptyBorder(10, 18, 10, 18)
         ));
 
-        // Panel del Escudo Universitario (carga escudo_ud.png si existe, o dibuja escudo vectorial UD)
-        JPanel crestPanel = new JPanel() {
-            private BufferedImage logoImg = loadCrest();
-
-            private BufferedImage loadCrest() {
-                try {
-                    File f = new File("escudo_ud.png");
-                    if (f.exists()) return ImageIO.read(f);
-                } catch (Exception ignored) {}
-                return null;
-            }
-
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-
-                if (logoImg != null) {
-                    g2.drawImage(logoImg, 4, 2, 56, 56, null);
-                } else {
-                    // Escudo heráldico vectorial institucional
-                    int[] xPts = {10, 54, 54, 32, 10};
-                    int[] yPts = {4, 4, 34, 56, 34};
-                    g2.setColor(new Color(22, 56, 115));
-                    g2.fillPolygon(xPts, yPts, 5);
-                    g2.setColor(new Color(212, 175, 55));
-                    g2.setStroke(new BasicStroke(2.2f));
-                    g2.drawPolygon(xPts, yPts, 5);
-
-                    g2.setColor(new Color(185, 28, 28));
-                    g2.fillRect(14, 10, 36, 6);
-
-                    g2.setColor(Color.WHITE);
-                    g2.setFont(new Font("Serif", Font.BOLD, 16));
-                    g2.drawString("UD", 20, 34);
-                    g2.setFont(new Font("SansSerif", Font.BOLD, 7));
-                    g2.setColor(new Color(241, 196, 15));
-                    g2.drawString("FJC", 25, 44);
-                }
-            }
-        };
-        crestPanel.setOpaque(false);
-        crestPanel.setPreferredSize(new Dimension(64, 60));
-
-        JPanel textBlock = new JPanel(new GridLayout(3, 1, 0, 1));
+        JPanel textBlock = new JPanel(new GridLayout(3, 1, 0, 2));
         textBlock.setOpaque(false);
 
         JLabel lblUniv = new JLabel("UNIVERSIDAD DISTRITAL FRANCISCO JOSÉ DE CALDAS");
-        lblUniv.setFont(new Font("SansSerif", Font.BOLD, 15));
+        lblUniv.setFont(new Font("SansSerif", Font.BOLD, 16));
         lblUniv.setForeground(new Color(241, 196, 15));
 
         JLabel lblProg = new JLabel("Facultad de Ciencias Matemáticas y Naturales  |  Programa Académico de Física  ·  Mecánica Estadística");
@@ -129,7 +81,6 @@ public class KineticWealthApp extends JFrame {
         textBlock.add(lblProg);
         textBlock.add(lblAuthor);
 
-        header.add(crestPanel, BorderLayout.WEST);
         header.add(textBlock, BorderLayout.CENTER);
         return header;
     }
@@ -354,71 +305,6 @@ public class KineticWealthApp extends JFrame {
         panel.add(presetBox);
 
         return panel;
-    }
-
-    private JScrollPane buildTheoryTab() {
-        String html = "<html><body style='background-color:#12161e; color:#e2e8f0; font-family:SansSerif; padding:20px; line-height:1.5;'>"
-                + "<h1 style='color:#f1c40f; border-bottom:1px solid #334155; padding-bottom:6px;'>Marco Teórico: Mecánica Estadística de Intercambios Conservativos</h1>"
-
-                + "<h2 style='color:#60a5fa;'>1. Analogía Formal: Gas Ideal Clásico vs. Sistema Económico Cerrado</h2>"
-                + "<p>La econofísica estadística modela un conjunto cerrado de <b>N</b> agentes económicos que intercambian riqueza mediante reglas estocásticas conservativas como un gas ideal clásico de <b>N</b> partículas en equilibrio térmico:</p>"
-                + "<table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse; border-color:#475569; width:100%; background-color:#1e293b;'>"
-                + "<tr style='background-color:#0f172a; color:#f1c40f;'><th>Magnitud en Mecánica Estadística</th><th>Equivalente en el Modelo Cinético</th><th>Representación Matemática</th></tr>"
-                + "<tr><td>Número de partículas (N)</td><td>Número total de agentes económicos</td><td>N = const.</td></tr>"
-                + "<tr><td>Energía individual (ε<sub>i</sub> ≥ 0)</td><td>Riqueza individual sin deuda (m<sub>i</sub> ≥ 0)</td><td>m<sub>i</sub> ∈ [0, ∞)</td></tr>"
-                + "<tr><td>Energía total conservada (E)</td><td>Masa monetaria total conservada (M)</td><td>Σ<sub>i=1..N</sub> m<sub>i</sub> = M = const.</td></tr>"
-                + "<tr><td>Temperatura absoluta (k<sub>B</sub>T = ⟨ε⟩)</td><td>Temperatura económica (T<sub>e</sub>)</td><td>T<sub>e</sub> = M / N</td></tr>"
-                + "<tr><td>Colisión elástica binaria</td><td>Transacción comercial bilateral</td><td>(m<sub>i</sub>, m<sub>j</sub>) → (m'<sub>i</sub>, m'<sub>j</sub>)</td></tr>"
-                + "<tr><td>Grados de libertad cuadráticos (ν)</td><td>Factor de propensión al ahorro (λ)</td><td>ν(λ) = (1 + 2λ) / (1 − λ)</td></tr>"
-                + "</table>"
-
-                + "<h2 style='color:#60a5fa;'>2. Formalismo de Ensambles: Microcanónico y Canónico</h2>"
-                + "<div style='background-color:#1e293b; border-left:4px solid #3b82f6; padding:10px; margin:8px 0;'>"
-                + "<b>A. Ensamble Microcanónico Global (N, M):</b> El sistema completo es aislado (ΔM = 0). La restricción Σ m<sub>i</sub> = M con m<sub>i</sub> ≥ 0 confina el espacio de fases accesible a un <b>símplex regular de dimensión N − 1</b> con hipervolumen:<br>"
-                + "<center style='font-size:13px; color:#f8fafc; margin:6px;'><b>Ω(M, N) = ∫ δ(Σ m<sub>i</sub> − M) dm<sub>1</sub>&cdots;dm<sub>N</sub> = M<sup>N−1</sup> / (N − 1)!</b></center>"
-                + "Por el <i>postulado de equiprobabilidad a priori</i>, la dinámica ergódica visita uniformemente toda la hipersuperficie microcanónica."
-                + "</div>"
-                + "<div style='background-color:#1e293b; border-left:4px solid #10b981; padding:10px; margin:8px 0;'>"
-                + "<b>B. Sub-ensamble Canónico Local (n, T<sub>e</sub>):</b> Un sub-grupo de <b>n « N</b> agentes actúa como un sistema abierto en contacto con un baño monetario de tamaño N − n a temperatura T<sub>e</sub>. La riqueza del sub-ensamble M<sub>sub</sub> = Σ<sub>i=1..n</sub> m<sub>i</sub> fluctúa alrededor de ⟨M<sub>sub</sub>⟩ = nT<sub>e</sub> con desviación relativa:<br>"
-                + "<center style='font-size:13px; color:#f8fafc; margin:6px;'><b>σ<sub>M<sub>sub</sub></sub> / ⟨M<sub>sub</sub>⟩ = (√n · T<sub>e</sub>) / (n · T<sub>e</sub>) = 1 / √n</b></center>"
-                + "</div>"
-
-                + "<h2 style='color:#60a5fa;'>3. Régimen de Drăgulescu–Yakovenko (λ = 0): Ley de Boltzmann-Gibbs</h2>"
-                + "<p>Cuando dos agentes elegidos al azar reparten aleatoriamente su riqueza combinada: <b>m'<sub>i</sub> = ε(m<sub>i</sub> + m<sub>j</sub>)</b> y <b>m'<sub>j</sub> = (1 − ε)(m<sub>i</sub> + m<sub>j</sub>)</b> con ε ~ U(0,1), la distribución estacionaria es la exponencial de Boltzmann-Gibbs:</p>"
-                + "<center style='font-size:14px; color:#f1c40f; margin:8px;'><b>P(m) = (1 / T<sub>e</sub>) exp(−m / T<sub>e</sub>)   ⇔   ln P(m) = −ln T<sub>e</sub> − (1 / T<sub>e</sub>) m</b></center>"
-                + "<ul>"
-                + "<li><b>Maximización de la Entropía:</b> Extremizando S[P] = −∫ P(m) ln P(m) dm sujeta a ∫ P(m) dm = 1 y ∫ m P(m) dm = T<sub>e</sub> mediante multiplicadores de Lagrange (α, β) se obtiene β = 1/T<sub>e</sub>.</li>"
-                + "<li><b>Proyección Microcanónica:</b> En el límite termodinámico (N → ∞, M/N = T<sub>e</sub>), el cociente Ω(M−m, N−1)/Ω(M, N) = ((N−1)/M)(1 − m/M)<sup>N−2</sup> converge exactamente a (1/T<sub>e</sub>)e<sup>−m/T<sub>e</sub></sup>.</li>"
-                + "<li><b>Balance Detallado:</b> La condición de estacionariedad P(m<sub>i</sub>)P(m<sub>j</sub>) = P(m'<sub>i</sub>)P(m'<sub>j</sub>) bajo m<sub>i</sub> + m<sub>j</sub> = m'<sub>i</sub> + m'<sub>j</sub> implica la ecuación funcional de Cauchy para ln P(m).</li>"
-                + "</ul>"
-
-                + "<h2 style='color:#60a5fa;'>4. Irreversibilidad, Entropía de Shannon S(t) y Teorema H</h2>"
-                + "<p>Partiendo del estado ordenado m<sub>i</sub>(0) = T<sub>e</sub> (S(0) = 0), el sistema evoluciona irreversiblemente maximizando la entropía discreta de Shannon sobre K = 60 bines de ancho Δm = 0.1:</p>"
-                + "<center style='font-size:13px; color:#f8fafc; margin:6px;'><b>S(t) = −Σ<sub>k=1..K</sub> p<sub>k</sub>(t) ln p<sub>k</sub>(t), &qquad; dS/dt ≥ 0</b></center>"
-                + "<p>Para T<sub>e</sub> = 1, la entropía diferencial continua es S<sub>cont</sub> = 1 + ln T<sub>e</sub> = 1, y su contraparte discreta satura en <b>S<sub>disc</sub> ≈ 1 − ln(Δm) ≈ 3.28</b>.</p>"
-
-                + "<h2 style='color:#60a5fa;'>5. Modelo de Chakraborti–Chakrabarti (λ > 0): Distribución Gamma</h2>"
-                + "<p>Si cada agente retiene una fracción fija λ ∈ [0, 1) de su capital antes de comerciar el excedente, la distribución estacionaria adquiere la forma Gamma de un gas ideal en ν dimensiones efectivas:</p>"
-                + "<center style='font-size:13px; color:#f1c40f; margin:6px;'><b>P<sub>λ</sub>(m) = [1 / Γ(ν)] (ν / T<sub>e</sub>)<sup>ν</sup> m<sup>ν−1</sup> exp(−ν m / T<sub>e</sub>), &qquad; ν = (1 + 2λ) / (1 − λ)</b></center>"
-                + "<ul>"
-                + "<li><b>Repulsión entrópica:</b> Para todo λ > 0 (ν > 1), se cumple P<sub>λ</sub>(0) = 0, eliminando la acumulación en m = 0.</li>"
-                + "<li><b>Emergencia de clase media:</b> Aparece una moda no nula en <b>m<sub>moda</sub> = [3λ / (1 + 2λ)] T<sub>e</sub></b>.</li>"
-                + "</ul>"
-
-                + "<h2 style='color:#60a5fa;'>6. Desorden Congelado (λ<sub>i</sub> Heterogéneo) y Cola de Pareto</h2>"
-                + "<p>Cuando cada agente posee una propensión propia fija λ<sub>i</sub> ~ U(0, 1) (<i>quenched disorder</i>), la superposición de distribuciones Gamma locales con tiempos de relajación τ<sub>i</sub> ∝ (1 − λ<sub>i</sub>)<sup>−1</sup> genera una ley de potencias en la cola alta: <b>P(m) ~ m<sup>−(1+α)</sup></b> con exponente de Pareto <b>α = 1</b>.</p>"
-
-                + "<h2 style='color:#60a5fa;'>7. Cuantificación de la Desigualdad: Coeficiente de Gini</h2>"
-                + "<p>El índice de Gini mide la dispersión relativa de riqueza y converge analíticamente a <b>G = 0.500</b> en el régimen de Boltzmann-Gibbs (λ = 0), disminuyendo monotónicamente conforme aumenta λ:</p>"
-                + "<center style='font-size:13px; color:#f8fafc; margin:6px;'><b>G = [Σ<sub>i=1..N</sub> (2i − N − 1) m<sub>(i)</sub>] / [N Σ<sub>i=1..N</sub> m<sub>(i)</sub>]</b></center>"
-                + "</body></html>";
-
-        JEditorPane editor = new JEditorPane("text/html", html);
-        editor.setEditable(false);
-        editor.setCaretPosition(0);
-        JScrollPane scroll = new JScrollPane(editor);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
-        return scroll;
     }
 
     private JScrollPane buildBibliographyTab() {
