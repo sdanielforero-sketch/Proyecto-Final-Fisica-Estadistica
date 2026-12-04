@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio Virtual de Mecánica Estadística — Universidad Distrital</title>
+  <style>
+    :root {
+      --bg-dark: #0c0f14;
+      --bg-panel: #141b29;
+      --bg-card: #182030;
+      --border: #334155;
+      --gold: #f1c40f;
+      --blue: #3b82f6;
+      --blue-light: #60a5fa;
+      --green: #10b981;
+      --green-light: #34d399;
+      --purple: #a855f7;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Sans-Serif;
+      background: var(--bg-dark);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Encabezado Institucional */
+    header {
+      background: #0e1624;
+      border-left: 5px solid #d4af37;
+      border-bottom: 2px solid #d4af37;
+      padding: 10px 20px;
+    }
+    header h1 {
+      font-size: 15px;
+      color: var(--gold);
+      letter-spacing: 0.4px;
+    }
+    header .sub1 { font-size: 12px; color: #d7e1f0; margin-top: 2px; }
+    header .sub2 { font-size: 12px; color: #82c3ff; font-weight: 600; margin-top: 2px; }
+
+    /* Navegación de Pestañas sin numeración */
+    .tabs-bar {
+      display: flex;
+      background: #141c2b;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 16px 0;
+      gap: 6px;
+    }
+    .tab-btn {
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab-btn:hover { color: #fff; background: #263449; }
+    .tab-btn.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    .tab-content { display: none; flex: 1; }
+    .tab-content.active { display: flex; flex-direction: column; }
+
+    /* Workspace del Laboratorio */
+    .lab-layout {
+      display: grid;
+      grid-template-columns: 1fr 355px;
+      gap: 10px;
+      padding: 10px;
+      flex: 1;
+    }
+    @media (max-width: 980px) {
+      .lab-layout { grid-template-columns: 1fr; }
+    }
+
+    .charts-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Banner Dinámico de Ensamble */
+    .ensemble-banner {
+      background: #142036;
+      border-left: 6px solid var(--blue);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+    }
+    .ensemble-banner .tag {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue-light);
+    }
+    .ensemble-banner .formula {
+      font-family: "Times New Roman", Georgia, Serif;
+      font-size: 15px;
+      color: #f8fafc;
+      margin-top: 3px;
+    }
+
+    .canvas-card {
+      position: relative;
+      background: #10151f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      flex: 1;
+      min-height: 270px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Tooltip interactivo */
+    #tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--gold);
+      color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+      z-index: 10;
+      line-height: 1.45;
+    }
+
+    /* Panel de Controles */
+    .controls-column {
+      background: #181d28;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    fieldset {
+      border: 1px solid #465269;
+      border-radius: 6px;
+      padding: 8px 10px 10px;
+      background: #202634;
+    }
+    legend {
+      color: #82b4ff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 6px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      margin-top: 6px;
+      margin-bottom: 3px;
+      color: #e2e8f0;
+    }
+    select, button {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1px solid #475569;
+      background: #2b3548;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    select:hover, button:hover { background: #37445c; }
+    input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .check-row input { width: auto; cursor: pointer; }
+
+    /* Marco Teórico Estilo PDF */
+    .theory-wrapper {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 18px 20px 32px;
+      width: 100%;
+    }
+    .theory-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .theory-step-btn {
+      flex: 1;
+      min-width: 135px;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 6px;
+    }
+    .theory-step-btn.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 12px;
+      line-height: 1.6;
+      font-size: 13.5px;
+    }
+    .card h3 { font-size: 15px; margin-bottom: 6px; }
+    .pdf-box {
+      background: #121926;
+      border: 1px solid var(--blue);
+      border-radius: 10px;
+      padding: 12px 18px 16px;
+      margin-bottom: 12px;
+    }
+    .pdf-caption {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+    .math-display {
+      font-family: "Times New Roman", Georgia, Serif;
+      font-size: 19px;
+      color: #fff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 0;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.88em;
+    }
+    .frac .num {
+      border-bottom: 1.4px solid currentColor;
+      padding: 0 5px 2px;
+      text-align: center;
+    }
+    .frac .den {
+      padding: 2px 5px 0;
+      text-align: center;
+    }
+    .big-op {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1;
+      margin: 0 4px;
+    }
+    .big-op .lim { font-size: 11px; font-style: normal; }
+    .big-op .sym { font-size: 28px; font-style: normal; line-height: 0.95; }
+    .sqrt {
+      display: inline-flex;
+      align-items: center;
+    }
+    .sqrt .radicand {
+      border-top: 1.4px solid currentColor;
+      padding: 1px 3px 0 2px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 780px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    .theory-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .theory-footer button { width: auto; padding: 7px 16px; }
+
+    /* Bibliografía */
+    .bib-container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 22px;
+      line-height: 1.65;
+      font-size: 13.5px;
+    }
+    .bib-container h2 {
+      color: var(--gold);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      font-size: 19px;
+    }
+    .bib-container h3 {
+      color: var(--blue-light);
+      margin: 16px 0 8px;
+      font-size: 15px;
+    }
+    .bib-container ol { padding-left: 22px; }
+    .bib-container li { margin-bottom: 9px; }
+    .bib-note { color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>UNIVERSIDAD DISTRITAL FRANCISCO JOSÉ DE CALDAS</h1>
+    <div class="sub1">Facultad de Ciencias Matemáticas y Naturales  |  Programa Académico de Física  ·  Mecánica Estadística</div>
+    <div class="sub2">Estudiante: Daniel Alejandro Forero Saboya  ·  Laboratorio Virtual de Econofísica Estadística</div>
+  </header>
+
+  <nav class="tabs-bar">
+    <button class="tab-btn active" data-tab="lab">Laboratorio</button>
+    <button class="tab-btn" data-tab="theory">Marco Teórico</button>
+    <button class="tab-btn" data-tab="bib">Bibliografía</button>
+  </nav>
+
+  <!-- PESTAÑA 1: LABORATORIO -->
+  <section id="tab-lab" class="tab-content active">
+    <div class="lab-layout">
+      <div class="charts-column">
+        <div id="ensembleBanner" class="ensemble-banner">
+          <div id="bannerTag" class="tag"></div>
+          <div id="bannerFormula" class="formula"></div>
+        </div>
+
+        <div class="canvas-card" id="distCard">
+          <canvas id="distCanvas"></canvas>
+          <div id="tooltip"></div>
+        </div>
+
+        <div class="canvas-card" id="entropyCard">
+          <canvas id="entropyCanvas"></canvas>
+        </div>
+      </div>
+
+      <aside class="controls-column">
+        <fieldset>
+          <legend>Selección de Ensamble Estadístico</legend>
+          <select id="selEnsemble">
+            <option value="MICRO">Microcanónico M(N, M) — Sistema Aislado</option>
+            <option value="CANON">Canónico C(n, Tₑ) — Sub-sistema en Baño Térmico</option>
+            <option value="EQUIV">Equivalencia M(N, M) ≡ C(n, Tₑ) — Comparación</option>
+          </select>
+          <label id="lblSubN" for="sldSubN">Tamaño sub-ensamble canónico (n): 150</label>
+          <input type="range" id="sldSubN" min="20" max="500" value="150" />
+        </fieldset>
+
+        <fieldset>
+          <legend>Control de Simulación</legend>
+          <div class="btn-grid">
+            <button id="btnPause">Pausar</button>
+            <button id="btnStep">+1 MCS</button>
+            <button id="btnJump">+100 MCS</button>
+            <button id="btnReset">Reiniciar</button>
+          </div>
+          <button id="btnExport" style="margin-top:6px;">Exportar CSV</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Régimen Cinético y Parámetros</legend>
+          <select id="selRegime">
+            <option value="BG">Boltzmann-Gibbs (λ = 0)</option>
+            <option value="GAMMA">Ahorro Uniforme (λ > 0, Gamma)</option>
+            <option value="PARETO">Ahorro Heterogéneo (λᵢ, Pareto)</option>
+          </select>
+
+          <select id="selInit" style="margin-top:6px;">
+            <option value="UNIFORM">Uniforme: mᵢ = 1.0 (S(0) = 0)</option>
+            <option value="RANDOM">Aleatoria: mᵢ ~ U(0, 2)</option>
+            <option value="ELITE">Élite 1%: 1% posee el 100%</option>
+          </select>
+
+          <label id="lblLambda" for="sldLambda">Propensión al ahorro (λ): 0.40</label>
+          <input type="range" id="sldLambda" min="0" max="90" value="40" disabled />
+
+          <label id="lblAgents" for="sldAgents">Agentes totales del universo (N): 10000</label>
+          <input type="range" id="sldAgents" min="1000" max="25000" step="500" value="10000" />
+
+          <label id="lblSpeed" for="sldSpeed">Velocidad (MCS / frame): 3</label>
+          <input type="range" id="sldSpeed" min="1" max="25" value="3" />
+
+          <label class="check-row"><input type="checkbox" id="chkSemiLog" /> Escala Semi-Log: ln P(m) vs m</label>
+          <label class="check-row"><input type="checkbox" id="chkGini" checked /> Mostrar curva de Gini G(t)</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Experimentos Guiados (1 Clic)</legend>
+          <div class="btn-stack">
+            <button id="exp1">Microcanónico M(N,M) & Semi-Log</button>
+            <button id="exp2">Canónico C(n,Tₑ) & Fluctuaciones</button>
+            <button id="exp3">Equivalencia M ≡ C (N ≫ n)</button>
+            <button id="exp4">Ahorro Gamma (λ = 0.60)</button>
+          </div>
+        </fieldset>
+      </aside>
+    </div>
+  </section>
+
+  <!-- PESTAÑA 2: MARCO TEÓRICO -->
+  <section id="tab-theory" class="tab-content">
+    <div class="theory-wrapper">
+      <div class="theory-nav" id="theoryNav"></div>
+      <div id="theoryBody"></div>
+      <div class="theory-footer">
+        <button id="btnPrevStep">← Anterior</button>
+        <span id="lblStepCounter" style="color:var(--gold); font-weight:700; font-size:13px;"></span>
+        <button id="btnNextStep">Siguiente →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PESTAÑA 3: BIBLIOGRAFÍA -->
+  <section id="tab-bib" class="tab-content">
+    <div class="bib-container">
+      <h2>Bibliografía y Referencias Académicas</h2>
+
+      <h3>I. Artículos Fundacionales de Econofísica Estadística</h3>
+      <ol>
+        <li><b>Drăgulescu, A., & Yakovenko, V. M. (2000).</b> <i>Statistical mechanics of money.</i> The European Physical Journal B, 17(4), 723–729. <span class="bib-note">[Derivación original de la distribución exponencial de Boltzmann-Gibbs para intercambios monetarios conservativos].</span></li>
+        <li><b>Chakraborti, A., & Chakrabarti, B. K. (2000).</b> <i>Statistical mechanics of money: how saving propensity affects its distribution.</i> The European Physical Journal B, 17(1), 167–170. <span class="bib-note">[Introducción de la propensión marginal al ahorro λ y transición hacia distribuciones tipo Gamma].</span></li>
+        <li><b>Patriarca, M., Chakraborti, A., & Kaski, K. (2004).</b> <i>Statistical model with a standard Γ distribution.</i> Physical Review E, 70(1), 016104. <span class="bib-note">[Solución analítica exacta de la distribución Gamma y relación con grados de libertad efectivos ν(λ)].</span></li>
+        <li><b>Chatterjee, A., Chakrabarti, B. K., & Manna, S. S. (2004).</b> <i>Pareto law in a kinetic model of market with random saving propensity.</i> Physica A: Statistical Mechanics and its Applications, 335(1-2), 155–163. <span class="bib-note">[Emergencia de leyes de potencias de Pareto bajo propensiones al ahorro heterogéneas λ<sub><i>i</i></sub>].</span></li>
+        <li><b>Yakovenko, V. M., & Rosser Jr, J. B. (2009).</b> <i>Colloquium: Statistical mechanics of money, wealth, and income.</i> Reviews of Modern Physics, 81(4), 1703–1725. <span class="bib-note">[Revisión integral de modelos cinéticos, datos empíricos y termodinámica económica].</span></li>
+      </ol>
+
+      <h3>II. Textos Base de Mecánica Estadística y Termodinámica</h3>
+      <ol>
+        <li><b>Pathria, R. K., & Beale, P. D. (2011).</b> <i>Statistical Mechanics</i> (3rd ed.). Academic Press / Elsevier. <span class="bib-note">[Capítulos 1–3: Ensambles microcanónico y canónico, volumen del espacio de fases y teorema de equipartición].</span></li>
+        <li><b>Huang, K. (1987).</b> <i>Statistical Mechanics</i> (2nd ed.). John Wiley & Sons. <span class="bib-note">[Capítulos 3–4: Ecuación de transporte de Boltzmann, Teorema H y aproximación al equilibrio].</span></li>
+        <li><b>Reif, F. (2009).</b> <i>Fundamentals of Statistical and Thermal Physics.</i> Waveland Press. <span class="bib-note">[Fluctuaciones estadísticas en sub-sistemas macroscópicos y escala 1/√<i>N</i>].</span></li>
+        <li><b>Landau, L. D., & Lifshitz, E. M. (1980).</b> <i>Statistical Physics, Part 1</i> (Vol. 5, 3rd ed.). Butterworth-Heinemann. <span class="bib-note">[Principios fundamentales de distribución de Gibbs y entropía estadística].</span></li>
+        <li><b>Callen, H. B. (1985).</b> <i>Thermodynamics and an Introduction to Thermostatistics</i> (2nd ed.). John Wiley & Sons. <span class="bib-note">[Postulados termodinámicos, Ley Cero y formalismo entrópico].</span></li>
+      </ol>
+    </div>
+  </section>
+
+<script>
+// ==================== MODELO ESTADÍSTICO ====================
+const NUM_BINS = 60;
+const MAX_WEALTH_BIN = 6.0;
+const BIN_WIDTH = MAX_WEALTH_BIN / NUM_BINS;
+const MAX_HISTORY = 450;
+
+const state = {
+  numAgents: 10000,
+  wealth: new Float64Array(10000),
+  saving: new Float64Array(10000),
+  initialTotalWealth: 10000,
+  ensemble: 'MICRO',
+  regime: 'BG',
+  initCond: 'UNIFORM',
+  lambda: 0.40,
+  mcs: 0,
+  running: true,
+  mcsPerFrame: 3,
+  semiLog: false,
+  showGini: true,
+  subN: 150,
+  lastSubWealth: 150,
+  subSamples: 0,
+  subMean: 0,
+  subM2: 0,
+  pdfGlobal: new Float64Array(NUM_BINS),
+  pdfCanon: new Float64Array(NUM_BINS),
+  pdfTheory: new Float64Array(NUM_BINS),
+  entropyHist: [],
+  giniHist: []
+};
+
+function logGamma(z) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091,
+    -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let x = z, y = z;
+  let tmp = x + 5.5 - (x + 0.5) * Math.log(x + 5.5);
+  let ser = 1.000000000190015;
+  for (let i = 0; i < c.length; i++) {
+    y += 1.0;
+    ser += c[i] / y;
+  }
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+
+function resetSubStats() {
+  state.subSamples = 0;
+  state.subMean = 0;
+  state.subM2 = 0;
+}
+
+function resetSimulation() {
+  const N = state.numAgents;
+  state.wealth = new Float64Array(N);
+  state.saving = new Float64Array(N);
+  state.initialTotalWealth = N * 1.0;
+
+  for (let i = 0; i < N; i++) {
+    state.saving[i] = Math.random() * 0.99;
+  }
+
+  if (state.initCond === 'UNIFORM') {
+    state.wealth.fill(1.0);
+  } else if (state.initCond === 'RANDOM') {
+    let sum = 0;
+    for (let i = 0; i < N; i++) {
+      state.wealth[i] = Math.random() * 2.0;
+      sum += state.wealth[i];
+    }
+    const scale = state.initialTotalWealth / sum;
+    for (let i = 0; i < N; i++) state.wealth[i] *= scale;
+  } else {
+    state.wealth.fill(0.0);
+    const elite = Math.max(1, Math.floor(N / 100));
+    const share = state.initialTotalWealth / elite;
+    for (let i = 0; i < elite; i++) state.wealth[i] = share;
+  }
+
+  state.mcs = 0;
+  state.entropyHist = [];
+  state.giniHist = [];
+  resetSubStats();
+  updateObservables();
+  updateBanner();
+}
+
+function stepMCS() {
+  const N = state.numAgents;
+  const w = state.wealth;
+  const s = state.saving;
+  const reg = state.regime;
+  const lam = state.lambda;
+
+  for (let step = 0; step < N; step++) {
+    const i = (Math.random() * N) | 0;
+    const j = (Math.random() * N) | 0;
+    if (i === j) continue;
+
+    const eps = Math.random();
+    const wi = w[i], wj = w[j];
+
+    if (reg === 'BG') {
+      const sum = wi + wj;
+      w[i] = eps * sum;
+      w[j] = (1.0 - eps) * sum;
+    } else if (reg === 'GAMMA') {
+      const pool = (1.0 - lam) * (wi + wj);
+      w[i] = lam * wi + eps * pool;
+      w[j] = lam * wj + (1.0 - eps) * pool;
+    } else {
+      const li = s[i], lj = s[j];
+      const pool = (1.0 - li) * wi + (1.0 - lj) * wj;
+      w[i] = li * wi + eps * pool;
+      w[j] = lj * wj + (1.0 - eps) * pool;
+    }
+  }
+  state.mcs++;
+}
+
+function getEconomicTemp() {
+  let sum = 0;
+  for (let i = 0; i < state.numAgents; i++) sum += state.wealth[i];
+  return sum / state.numAgents;
+}
+
+function getConservationError() {
+  let sum = 0;
+  for (let i = 0; i < state.numAgents; i++) sum += state.wealth[i];
+  return Math.abs(sum - state.initialTotalWealth) / state.initialTotalWealth;
+}
+
+function computeGini() {
+  const N = state.numAgents;
+  const sorted = Float64Array.from(state.wealth).sort();
+  let weighted = 0, total = 0;
+  for (let i = 0; i < N; i++) {
+    weighted += (2.0 * (i + 1) - N - 1.0) * sorted[i];
+    total += sorted[i];
+  }
+  return weighted / (N * total);
+}
+
+function updateObservables() {
+  const N = state.numAgents;
+  const subN = state.subN;
+  const gCounts = new Int32Array(NUM_BINS);
+  const cCounts = new Int32Array(NUM_BINS);
+
+  for (let i = 0; i < N; i++) {
+    const bin = Math.floor(state.wealth[i] / BIN_WIDTH);
+    if (bin >= 0 && bin < NUM_BINS) {
+      gCounts[bin]++;
+      if (i < subN) cCounts[bin]++;
+    }
+  }
+
+  let entropy = 0;
+  const te = getEconomicTemp();
+  const activeLam = state.regime === 'BG' ? 0.0 : state.lambda;
+  const nu = (1.0 + 2.0 * activeLam) / (1.0 - activeLam);
+
+  for (let k = 0; k < NUM_BINS; k++) {
+    const pG = gCounts[k] / N;
+    state.pdfGlobal[k] = pG / BIN_WIDTH;
+    if (pG > 0) entropy -= pG * Math.log(pG);
+
+    const pC = cCounts[k] / subN;
+    state.pdfCanon[k] = pC / BIN_WIDTH;
+
+    const m = (k + 0.5) * BIN_WIDTH;
+    if (state.regime === 'PARETO') {
+      state.pdfTheory[k] = NaN;
+    } else {
+      const logP = nu * Math.log(nu / te) - logGamma(nu) + (nu - 1.0) * Math.log(m) - (nu * m / te);
+      state.pdfTheory[k] = Math.exp(logP);
+    }
+  }
+
+  const gini = computeGini();
+  if (state.entropyHist.length >= MAX_HISTORY) {
+    state.entropyHist.shift();
+    state.giniHist.shift();
+  }
+  state.entropyHist.push(entropy);
+  state.giniHist.push(gini);
+
+  let subW = 0;
+  for (let i = 0; i < subN; i++) subW += state.wealth[i];
+  state.lastSubWealth = subW;
+  state.subSamples++;
+  const d1 = subW - state.subMean;
+  state.subMean += d1 / state.subSamples;
+  const d2 = subW - state.subMean;
+  state.subM2 += d1 * d2;
+}
+
+// ==================== RENDERIZADO DE GRÁFICAS ====================
+const distCanvas = document.getElementById('distCanvas');
+const entropyCanvas = document.getElementById('entropyCanvas');
+const tooltip = document.getElementById('tooltip');
+
+function setupCanvas(canvas) {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(300, rect.width) * dpr;
+  canvas.height = Math.max(240, rect.height) * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: rect.width, h: rect.height };
+}
+
+function drawDistChart() {
+  const { ctx, w, h } = setupCanvas(distCanvas);
+  const padL = 56, padR = 22, padT = 32, padB = 40;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  ctx.fillStyle = '#10151f';
+  ctx.fillRect(0, 0, w, h);
+
+  // Título
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 12px Sans-Serif';
+  const title = state.semiLog
+    ? 'Distribución Estacionaria en Escala Semi-Log: ln P(m) vs Riqueza m'
+    : 'Densidad de Probabilidad de Riqueza P(m) — Empírica vs Analítica';
+  ctx.fillText(title, padL, 20);
+
+  // Ejes
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(padL, padT, plotW, plotH);
+
+  let maxY = 1.25, minY = 0;
+  if (state.semiLog) {
+    maxY = 1.0;
+    minY = -5.0;
+  } else {
+    for (let k = 0; k < NUM_BINS; k++) {
+      if (state.pdfGlobal[k] > maxY) maxY = state.pdfGlobal[k] * 1.12;
+      if (state.ensemble !== 'MICRO' && state.pdfCanon[k] > maxY) maxY = state.pdfCanon[k] * 1.12;
+      if (!isNaN(state.pdfTheory[k]) && state.pdfTheory[k] > maxY) maxY = state.pdfTheory[k] * 1.12;
+    }
+  }
+
+  const mapY = (val) => padT + plotH * (1 - (val - minY) / (maxY - minY));
+  const barW = plotW / NUM_BINS;
+
+  // Cuadrícula Y
+  ctx.font = '11px Sans-Serif';
+  ctx.fillStyle = '#94a3b8';
+  for (let i = 0; i <= 5; i++) {
+    const val = minY + (i / 5) * (maxY - minY);
+    const y = mapY(val);
+    ctx.strokeStyle = 'rgba(71,85,105,0.35)';
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    ctx.fillText(val.toFixed(1), 12, y + 4);
+  }
+
+  // Eje X
+  for (let m = 0; m <= 6; m++) {
+    const x = padL + (m / MAX_WEALTH_BIN) * plotW;
+    ctx.fillText(m.toFixed(1), x - 8, padT + plotH + 18);
+  }
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('Riqueza normalizada m / Tₑ', padL + plotW / 2 - 70, h - 6);
+
+  // Barras según ensamble
+  for (let k = 0; k < NUM_BINS; k++) {
+    const x = padL + k * barW;
+
+    if (state.ensemble === 'MICRO' || state.ensemble === 'EQUIV') {
+      const raw = state.pdfGlobal[k];
+      const val = state.semiLog ? (raw > 0 ? Math.max(minY, Math.log(raw)) : minY) : raw;
+      const y = mapY(val);
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.72)';
+      ctx.fillRect(x + 0.5, y, Math.max(1, barW - 1), padT + plotH - y);
+    }
+
+    if (state.ensemble === 'CANON') {
+      const raw = state.pdfCanon[k];
+      const val = state.semiLog ? (raw > 0 ? Math.max(minY, Math.log(raw)) : minY) : raw;
+      const y = mapY(val);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.75)';
+      ctx.fillRect(x + 0.5, y, Math.max(1, barW - 1), padT + plotH - y);
+    } else if (state.ensemble === 'EQUIV') {
+      const raw = state.pdfCanon[k];
+      const val = state.semiLog ? (raw > 0 ? Math.max(minY, Math.log(raw)) : minY) : raw;
+      const y = mapY(val);
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(x + 1, y, Math.max(1, barW - 2), padT + plotH - y);
+    }
+  }
+
+  // Línea de moda teórica (Gamma)
+  if (state.regime === 'GAMMA' && state.lambda > 0 && !state.semiLog) {
+    const te = getEconomicTemp();
+    const mode = ((3 * state.lambda) / (1 + 2 * state.lambda)) * te;
+    const xm = padL + (mode / MAX_WEALTH_BIN) * plotW;
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(xm, padT); ctx.lineTo(xm, padT + plotH); ctx.stroke();
+    ctx.fillStyle = '#34d399';
+    ctx.fillText(`Moda = ${mode.toFixed(2)}`, xm + 5, padT + 15);
+    ctx.restore();
+  }
+
+  // Curva analítica amarilla
+  if (state.regime !== 'PARETO') {
+    ctx.strokeStyle = '#f1c40f';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    let started = false;
+    for (let k = 0; k < NUM_BINS; k++) {
+      const raw = state.pdfTheory[k];
+      if (isNaN(raw) || raw <= 0) continue;
+      const val = state.semiLog ? Math.log(raw) : raw;
+      if (val < minY || val > maxY) continue;
+      const x = padL + (k + 0.5) * barW;
+      const y = mapY(val);
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Leyenda
+  ctx.font = '11px Sans-Serif';
+  let lx = padL + plotW - 250;
+  ctx.fillStyle = '#3b82f6'; ctx.fillRect(lx, 10, 10, 10);
+  ctx.fillStyle = '#e2e8f0'; ctx.fillText('Micro (N)', lx + 14, 19);
+  ctx.fillStyle = '#10b981'; ctx.fillRect(lx + 75, 10, 10, 10);
+  ctx.fillStyle = '#e2e8f0'; ctx.fillText('Canon (n)', lx + 89, 19);
+  ctx.fillStyle = '#f1c40f'; ctx.fillRect(lx + 152, 13, 14, 3);
+  ctx.fillStyle = '#e2e8f0'; ctx.fillText('Teórica', lx + 170, 19);
+}
+
+function drawEntropyChart() {
+  const { ctx, w, h } = setupCanvas(entropyCanvas);
+  const padL = 56, padR = 52, padT = 30, padB = 34;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  ctx.fillStyle = '#10151f';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 12px Sans-Serif';
+  ctx.fillText('Relajación Irreversible: Entropía de Shannon S(t) y Coeficiente de Gini G(t)', padL, 19);
+
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(padL, padT, plotW, plotH);
+
+  const maxS = 4.2;
+  ctx.font = '11px Sans-Serif';
+  for (let i = 0; i <= 4; i++) {
+    const sVal = (i / 4) * maxS;
+    const y = padT + plotH * (1 - i / 4);
+    ctx.strokeStyle = 'rgba(71,85,105,0.35)';
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    ctx.fillStyle = '#34d399';
+    ctx.fillText(sVal.toFixed(1), 16, y + 4);
+    if (state.showGini) {
+      ctx.fillStyle = '#f87171';
+      ctx.fillText((i / 4).toFixed(2), padL + plotW + 8, y + 4);
+    }
+  }
+
+  const len = state.entropyHist.length;
+  if (len > 1) {
+    // Entropía S(t)
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i < len; i++) {
+      const x = padL + (i / (MAX_HISTORY - 1)) * plotW;
+      const y = padT + plotH * (1 - Math.min(maxS, state.entropyHist[i]) / maxS);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Gini G(t)
+    if (state.showGini) {
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let i = 0; i < len; i++) {
+        const x = padL + (i / (MAX_HISTORY - 1)) * plotW;
+        const y = padT + plotH * (1 - state.giniHist[i]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // HUD Estadístico en Tiempo Real
+  const te = getEconomicTemp();
+  const lastS = len ? state.entropyHist[len - 1] : 0;
+  const lastG = len ? state.giniHist[len - 1] : 0;
+  const errM = getConservationError();
+  const relFluct = (state.subSamples > 2 && state.subMean > 0)
+    ? Math.sqrt(state.subM2 / (state.subSamples - 1)) / state.subMean
+    : 0;
+  const theoFluct = 1.0 / Math.sqrt(state.subN);
+
+  const hudW = 248, hudH = 128;
+  const hx = padL + plotW - hudW - 10;
+  const hy = padT + 8;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+  ctx.strokeStyle = '#475569';
+  ctx.fillRect(hx, hy, hudW, hudH);
+  ctx.strokeRect(hx, hy, hudW, hudH);
+
+  ctx.font = '11.5px monospace';
+  ctx.fillStyle = '#f1c40f';
+  ctx.fillText(`Tiempo t = ${state.mcs} MCS  (N=${state.numAgents})`, hx + 10, hy + 18);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillText(`Temp. Te = ${te.toFixed(3)}   β = ${(1/te).toFixed(3)}`, hx + 10, hy + 36);
+  ctx.fillStyle = '#34d399';
+  ctx.fillText(`Entropía S(t) = ${lastS.toFixed(4)}`, hx + 10, hy + 54);
+  ctx.fillStyle = '#f87171';
+  ctx.fillText(`Índice Gini G = ${lastG.toFixed(4)}`, hx + 10, hy + 72);
+  ctx.fillStyle = '#93c5fd';
+  ctx.fillText(`[M] ΔM/M = ${errM.toExponential(1)}`, hx + 10, hy + 92);
+  ctx.fillStyle = '#6ee7b7';
+  ctx.fillText(`[C] σ/⟨Mₙ⟩ = ${relFluct.toFixed(3)} (1/√n=${theoFluct.toFixed(3)})`, hx + 10, hy + 110);
+}
+
+function updateBanner() {
+  const banner = document.getElementById('ensembleBanner');
+  const tag = document.getElementById('bannerTag');
+  const formula = document.getElementById('bannerFormula');
+  const te = getEconomicTemp();
+
+  let lawHtml = '';
+  if (state.regime === 'BG') {
+    lawHtml = `<i>P</i>(<i>m</i>) = (1/<i>T</i><sub>e</sub>) exp(−<i>m</i>/<i>T</i><sub>e</sub>)  |  λ = 0`;
+  } else if (state.regime === 'GAMMA') {
+    const nu = (1 + 2 * state.lambda) / (1 - state.lambda);
+    lawHtml = `<i>P</i><sub>λ</sub>(<i>m</i>) = [1/Γ(ν)](ν/<i>T</i><sub>e</sub>)<sup>ν</sup> <i>m</i><sup>ν−1</sup> exp(−ν<i>m</i>/<i>T</i><sub>e</sub>)  |  λ = ${state.lambda.toFixed(2)}, ν = ${nu.toFixed(2)}`;
+  } else {
+    lawHtml = `<i>P</i>(<i>m</i>) = ∫ ρ(λ) <i>P</i><sub>λ</sub>(<i>m</i>) dλ ~ <i>m</i><sup>−2</sup>  |  λ<sub><i>i</i></sub> ~ U(0,1) (Cola de Pareto α = 1)`;
+  }
+
+  if (state.ensemble === 'MICRO') {
+    banner.style.background = '#142036';
+    banner.style.borderLeftColor = '#3b82f6';
+    tag.style.color = '#60a5fa';
+    tag.innerHTML = `ENSAMBLE ACTIVO: MICROCANÓNICO M(N=${state.numAgents}, M=${state.initialTotalWealth.toFixed(0)}) — UNIVERSO AISLADO (ΔM = 0)`;
+    formula.innerHTML = `Ω(<i>M</i>, <i>N</i>) = <i>M</i><sup><i>N</i>−1</sup>/(<i>N</i>−1)!  |  Ligadura: Σ <i>m</i><sub><i>i</i></sub> = <i>M</i>  |  ${lawHtml}`;
+  } else if (state.ensemble === 'CANON') {
+    banner.style.background = '#122a26';
+    banner.style.borderLeftColor = '#10b981';
+    tag.style.color = '#34d399';
+    tag.innerHTML = `ENSAMBLE ACTIVO: CANÓNICO C(n=${state.subN}, T<sub>e</sub>=${te.toFixed(2)}) — SUB-SISTEMA EN BAÑO TÉRMICO (N − n = ${state.numAgents - state.subN})`;
+    formula.innerHTML = `<i>Z</i><sub><i>n</i></sub>(β) = [<i>Z</i><sub>1</sub>(β)]<sup><i>n</i></sup> = <i>T</i><sub>e</sub><sup><i>n</i></sup>  |  β = 1/<i>T</i><sub>e</sub>  |  σ/⟨<i>M</i><sub><i>n</i></sub>⟩ = 1/√${state.subN} = ${(1/Math.sqrt(state.subN)).toFixed(3)}  |  ${lawHtml}`;
+  } else {
+    banner.style.background = '#201c34';
+    banner.style.borderLeftColor = '#a855f7';
+    tag.style.color = '#c084fc';
+    tag.innerHTML = `EQUIVALENCIA DE ENSAMBLES: M(N=${state.numAgents}, M=${state.initialTotalWealth.toFixed(0)}) ≡ C(n=${state.subN}, T<sub>e</sub>=${te.toFixed(2)}) — LÍMITE TERMODINÁMICO`;
+    formula.innerHTML = `lim<sub><i>N</i>→∞</sub> Ω(<i>M</i>−<i>m</i>, <i>N</i>−1)/Ω(<i>M</i>, <i>N</i>) = <i>e</i><sup>−β<i>m</i></sup> / <i>Z</i><sub>1</sub>(β)  |  ${lawHtml}`;
+  }
+}
+
+// Tooltip interactivo sobre barras
+distCanvas.addEventListener('mousemove', (e) => {
+  const rect = distCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const padL = 56, padR = 22;
+  const plotW = rect.width - padL - padR;
+  const bin = Math.floor(((mx - padL) / plotW) * NUM_BINS);
+  if (bin >= 0 && bin < NUM_BINS) {
+    const mCenter = (bin + 0.5) * BIN_WIDTH;
+    const theo = isNaN(state.pdfTheory[bin]) ? 'N/A (Pareto)' : state.pdfTheory[bin].toFixed(4);
+    tooltip.style.display = 'block';
+    tooltip.style.left = Math.min(rect.width - 190, mx + 12) + 'px';
+    tooltip.style.top = '38px';
+    tooltip.innerHTML = `<b>Riqueza m = ${mCenter.toFixed(2)}</b><br>`
+      + `P<sub>Micro</sub>(m) = ${state.pdfGlobal[bin].toFixed(4)}<br>`
+      + `P<sub>Canon</sub>(m) = ${state.pdfCanon[bin].toFixed(4)}<br>`
+      + `P<sub>Teórica</sub>(m) = ${theo}`;
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+distCanvas.addEventListener('mouseleave', () => tooltip.style.display = 'none');
+
+// ==================== MARCO TEÓRICO (6 SECCIONES) ====================
+const theorySteps = [
+  {
+    title: 'Idea Básica',
+    html: `
+      <div class="card" style="border-left-color:#f1c40f;">
+        <h3 style="color:#f1c40f;">¿De qué trata este laboratorio? (Intuición física desde cero)</h3>
+        Imagina una habitación cerrada con <i>N</i> = 10 000 personas. Cada persona comienza con exactamente 1 moneda (riqueza <i>m</i><sub><i>i</i></sub> = 1). En cada instante, dos personas elegidas al azar hacen una transacción justa: juntan su dinero y lo reparten en una proporción aleatoria <i>ϵ</i> ∈ (0, 1).
+        <b>Pregunta fundamental:</b> Tras millones de intercambios justos, ¿todos conservan cerca de 1 moneda, o emerge espontáneamente una distribución desigual?
+      </div>
+      <div class="two-col">
+        <div class="card" style="border-left-color:#3b82f6; margin-bottom:0;">
+          <h3 style="color:#60a5fa;">1. FÍSICA: Gas Ideal en Equilibrio</h3>
+          • Colisión elástica entre moléculas (<i>ϵ</i><sub><i>i</i></sub>, <i>ϵ</i><sub><i>j</i></sub>)<br>
+          • Conservación de energía: <i>ϵ</i><sub><i>i</i></sub> + <i>ϵ</i><sub><i>j</i></sub> = <i>ϵ'</i><sub><i>i</i></sub> + <i>ϵ'</i><sub><i>j</i></sub><br>
+          • Temperatura absoluta: ⟨<i>ϵ</i>⟩ = <i>k</i><sub>B</sub><i>T</i>
+        </div>
+        <div class="card" style="border-left-color:#10b981; margin-bottom:0;">
+          <h3 style="color:#34d399;">2. ECONOFÍSICA: Mercado Cerrado</h3>
+          • Transacción bilateral entre agentes (<i>m</i><sub><i>i</i></sub>, <i>m</i><sub><i>j</i></sub>)<br>
+          • Conservación monetaria: <i>m</i><sub><i>i</i></sub> + <i>m</i><sub><i>j</i></sub> = <i>m'</i><sub><i>i</i></sub> + <i>m'</i><sub><i>j</i></sub><br>
+          • Temperatura económica: ⟨<i>m</i>⟩ = <i>T</i><sub>e</sub> = <i>M</i> / <i>N</i>
+        </div>
+      </div>
+      <div class="pdf-box">
+        <div class="pdf-caption">ECUACIÓN DE INTERCAMBIO MICROSCÓPICO (1 Paso de Monte Carlo = N colisiones)</div>
+        <div class="math-display">
+          <i>m'</i><sub><i>i</i></sub> = <i>ϵ</i>(<i>m</i><sub><i>i</i></sub> + <i>m</i><sub><i>j</i></sub>),     
+          <i>m'</i><sub><i>j</i></sub> = (1 − <i>ϵ</i>)(<i>m</i><sub><i>i</i></sub> + <i>m</i><sub><i>j</i></sub>),     
+          <i>ϵ</i> ~ <i>U</i>(0, 1)
+        </div>
+      </div>`
+  },
+  {
+    title: 'Ensambles (M vs C)',
+    html: `
+      <div class="card" style="border-left-color:#60a5fa;">
+        <h3 style="color:#60a5fa;">¿Qué cambia al alternar entre Ensambles en el Laboratorio?</h3>
+        En Mecánica Estadística un mismo sistema puede describirse desde dos enfoques: <b>(1) observando el universo completo aislado</b> (Ensamble Microcanónico <i>M</i>(<i>N</i>, <i>M</i>)) o <b>(2) observando un sub-sistema abierto de <i>n</i> agentes</b> acoplado a un baño térmico de tamaño <i>N</i> − <i>n</i> (Ensamble Canónico <i>C</i>(<i>n</i>, <i>T</i><sub>e</sub>)).
+      </div>
+      <div class="two-col">
+        <div class="pdf-box" style="border-color:#3b82f6; margin-bottom:0;">
+          <div class="pdf-caption" style="color:#60a5fa;">ENSAMBLE MICROCANÓNICO M(N, M)</div>
+          <div style="font-size:12.5px; margin-bottom:8px;">Frontera aislante: Δ<i>M</i> = 0. Equiprobabilidad en el símplex Σ<i>m</i><sub><i>i</i></sub> = <i>M</i>:</div>
+          <div class="math-display" style="font-size:17px;">
+            Ω(<i>M</i>, <i>N</i>) = <span class="frac"><span class="num"><i>M</i><sup><i>N</i>−1</sup></span><span class="den">(<i>N</i> − 1)!</span></span>,  
+            <i>P</i>(<i>m</i>) = <span class="frac"><span class="num">Ω(<i>M</i> − <i>m</i>, <i>N</i> − 1)</span><span class="den">Ω(<i>M</i>, <i>N</i>)</span></span>
+          </div>
+        </div>
+        <div class="pdf-box" style="border-color:#10b981; margin-bottom:0;">
+          <div class="pdf-caption" style="color:#34d399;">ENSAMBLE CANÓNICO C(n, Tₑ)</div>
+          <div style="font-size:12.5px; margin-bottom:8px;">Sub-sistema abierto (<i>n</i> agentes) ↔ Baño (<i>N</i> − <i>n</i>), <i>Z</i><sub>1</sub>(β) = <i>T</i><sub>e</sub>:</div>
+          <div class="math-display" style="font-size:17px;">
+            <span class="frac"><span class="num">σ<sub><i>M</i><sub><i>n</i></sub></sub></span><span class="den">⟨<i>M</i><sub><i>n</i></sub>⟩</span></span> =
+            <span class="frac"><span class="num">1</span><span class="den"><span class="sqrt">√<span class="radicand"><i>n</i></span></span></span></span>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="border-left-color:#10b981;">
+        <h3 style="color:#34d399;">Equivalencia de Ensambles en el Límite Termodinámico (M ≡ C)</h3>
+        Cuando el reservorio es grande frente al sub-sistema (<i>N</i> ≫ <i>n</i>), la proyección geométrica microcanónica y la distribución canónica convergen a la misma densidad de probabilidad exponencial.
+      </div>`
+  },
+  {
+    title: 'Boltzmann-Gibbs',
+    html: `
+      <div class="pdf-box" style="border-color:#f1c40f;">
+        <div class="pdf-caption">DISTRIBUCIÓN ESTACIONARIA DE BOLTZMANN-GIBBS (Régimen sin ahorro: λ = 0)</div>
+        <div class="math-display">
+          <i>P</i>(<i>m</i>) = <span class="frac"><span class="num">1</span><span class="den"><i>T</i><sub>e</sub></span></span>
+          exp<big>(</big>−<span class="frac"><span class="num"><i>m</i></span><span class="den"><i>T</i><sub>e</sub></span></span><big>)</big>
+            ⇔  
+          ln <i>P</i>(<i>m</i>) = −ln(<i>T</i><sub>e</sub>) − <span class="frac"><span class="num">1</span><span class="den"><i>T</i><sub>e</sub></span></span> <i>m</i>
+        </div>
+      </div>
+      <div class="card" style="border-left-color:#3b82f6;">
+        <h3 style="color:#60a5fa;">Vía 1: Maximización de la Entropía (Multiplicadores de Lagrange)</h3>
+        Al extremizar el funcional de entropía <i>S</i>[<i>P</i>] = −∫ <i>P</i>(<i>m</i>) ln <i>P</i>(<i>m</i>) <i>dm</i> bajo las ligaduras ∫ <i>P</i>(<i>m</i>) <i>dm</i> = 1 y ∫ <i>m</i> <i>P</i>(<i>m</i>) <i>dm</i> = <i>T</i><sub>e</sub>, se obtiene <i>P</i>(<i>m</i>) = <i>β</i> <i>e</i><sup>−<i>βm</i></sup> con <i>β</i> = 1 / <i>T</i><sub>e</sub>.
+      </div>
+      <div class="card" style="border-left-color:#10b981;">
+        <h3 style="color:#34d399;">Vía 2: Proyección Microcanónica en el Límite Termodinámico</h3>
+        El cociente de volúmenes del símplex Ω(<i>M</i> − <i>m</i>, <i>N</i> − 1) / Ω(<i>M</i>, <i>N</i>) = ((<i>N</i> − 1)/<i>M</i>)(1 − <i>m</i>/<i>M</i>)<sup><i>N</i>−2</sup> converge exactamente a (1 / <i>T</i><sub>e</sub>) <i>e</i><sup>−<i>m</i>/<i>T</i><sub>e</sub></sup> cuando <i>N</i> → ∞ con <i>M</i> = <i>N</i> <i>T</i><sub>e</sub>.
+      </div>
+      <div class="card" style="border-left-color:#a855f7;">
+        <h3 style="color:#c084fc;">Vía 3: Balance Detallado en la Ecuación Maestra de Boltzmann</h3>
+        En equilibrio estacionario, <i>P</i>(<i>m</i><sub><i>i</i></sub>)<i>P</i>(<i>m</i><sub><i>j</i></sub>) = <i>P</i>(<i>m'</i><sub><i>i</i></sub>)<i>P</i>(<i>m'</i><sub><i>j</i></sub>) implica ln <i>P</i>(<i>m</i><sub><i>i</i></sub>) + ln <i>P</i>(<i>m</i><sub><i>j</i></sub>) = ln <i>P</i>(<i>m'</i><sub><i>i</i></sub>) + ln <i>P</i>(<i>m'</i><sub><i>j</i></sub>). Por conservación aditiva de <i>m</i><sub><i>i</i></sub> + <i>m</i><sub><i>j</i></sub>, necesariamente ln <i>P</i>(<i>m</i>) = <i>c</i> − <i>βm</i>.
+      </div>`
+  },
+  {
+    title: 'Entropía y Teorema H',
+    html: `
+      <div class="card" style="border-left-color:#10b981;">
+        <h3 style="color:#34d399;">Irreversibilidad Macroscópica y Teorema H de Boltzmann</h3>
+        Aunque cada transacción bilateral es reversible, el sistema macroscópico evoluciona irreversiblemente hacia el estado de máxima probabilidad. La entropía discreta de Shannon medida sobre los <i>K</i> = 60 intervalos crece monotónicamente hasta saturar en el equilibrio:
+      </div>
+      <div class="pdf-box" style="border-color:#10b981;">
+        <div class="pdf-caption">ENTROPÍA DE SHANNON DISCRETA Y SEGUNDA LEY ESTADÍSTICA (TEOREMA H)</div>
+        <div class="math-display">
+          <i>S</i>(<i>t</i>) = −
+          <span class="big-op"><span class="lim">60</span><span class="sym">∑</span><span class="lim"><i>k</i> = 1</span></span>
+          <i>p</i><sub><i>k</i></sub>(<i>t</i>) ln <i>p</i><sub><i>k</i></sub>(<i>t</i>),      
+          <span class="frac"><span class="num"><i>dS</i></span><span class="den"><i>dt</i></span></span> ≥ 0   (Teorema H)
+        </div>
+      </div>
+      <div class="card" style="border-left-color:#f1c40f;">
+        <h3 style="color:#f1c40f;">¿Por qué S(t) satura en ≈ 3.28 y no en ln(60) ≈ 4.09?</h3>
+        • <b>En <i>t</i> = 0 (Estado Uniforme <i>m</i><sub><i>i</i></sub> = 1):</b> Todos los agentes caen en 1 solo bin (<i>p</i> = 1), luego <i>S</i>(0) = −1 ln(1) = 0.<br>
+        • <b>¿Por qué no llega a ln(60) = 4.09?</b> Porque ln(60) corresponde a una distribución uniforme (temperatura infinita). Con temperatura fija <i>T</i><sub>e</sub> = 1 y ancho de bin Δ<i>m</i> = 0.1, la entropía discreta de equilibrio es <i>S</i><sub>eq</sub> = 1 + ln(<i>T</i><sub>e</sub>) − ln(Δ<i>m</i>) − cola = 1 + ln(10) − 0.023 ≈ <b>3.28</b>.
+      </div>`
+  },
+  {
+    title: 'Ahorro (Gamma)',
+    html: `
+      <div class="card" style="border-left-color:#3b82f6;">
+        <h3 style="color:#60a5fa;">Modelo de Chakraborti–Chakrabarti: Propensión Marginal al Ahorro (λ > 0)</h3>
+        Cuando cada agente conserva una fracción fija <i>λ</i> ∈ [0, 1) de su riqueza antes de comerciar el resto, la distribución estacionaria adopta la forma <b>Gamma</b> de un gas ideal en <i>ν</i> grados de libertad efectivos:
+      </div>
+      <div class="pdf-box" style="border-color:#3b82f6;">
+        <div class="pdf-caption">DISTRIBUCIÓN GAMMA Y GRADOS DE LIBERTAD EFECTIVOS ν(λ)</div>
+        <div class="math-display">
+          <i>P</i><sub><i>λ</i></sub>(<i>m</i>) =
+          <span class="frac"><span class="num">1</span><span class="den">Γ(ν)</span></span>
+          <big>(</big><span class="frac"><span class="num">ν</span><span class="den"><i>T</i><sub>e</sub></span></span><big>)</big><sup>ν</sup>
+          <i>m</i><sup>ν−1</sup> exp<big>(</big>−<span class="frac"><span class="num">ν <i>m</i></span><span class="den"><i>T</i><sub>e</sub></span></span><big>)</big>,
+              
+          ν(λ) = <span class="frac"><span class="num">1 + 2λ</span><span class="den">1 − λ</span></span>
+        </div>
+      </div>
+      <div class="card" style="border-left-color:#10b981;">
+        <h3 style="color:#34d399;">Tres Consecuencias Físicas Verificables con el Deslizador λ</h3>
+        1. <b>Repulsión entrópica en <i>m</i> = 0:</b> Para todo <i>λ</i> > 0 se cumple <i>ν</i> > 1, por lo que <i>P</i><sub><i>λ</i></sub>(0) = 0 (desaparece la pobreza extrema).<br>
+        2. <b>Surgimiento de clase media (Moda no nula):</b> Aparece un máximo en <i>m</i><sub>moda</sub> = [3<i>λ</i> / (1 + 2<i>λ</i>)] <i>T</i><sub>e</sub>.<br>
+        3. <b>Caída de la desigualdad:</b> El índice de Gini desciende desde <i>G</i> = 0.50 (<i>λ</i> = 0) hacia <i>G</i> → 0 cuando <i>λ</i> → 1.
+      </div>`
+  },
+  {
+    title: 'Pareto y Defensa',
+    html: `
+      <div class="pdf-box" style="border-color:#ef4444;">
+        <div class="pdf-caption">SUPERESTADÍSTICA DE DESORDEN CONGELADO (λᵢ) Y LEY DE POTENCIAS DE PARETO</div>
+        <div class="math-display">
+          <i>P</i>(<i>m</i>) =
+          <span class="big-op"><span class="lim">1</span><span class="sym">∫</span><span class="lim">0</span></span>
+          ρ(λ) <i>P</i><sub><i>λ</i></sub>(<i>m</i>) <i>dλ</i>  ~  <i>m</i><sup>−(1+α)</sup>
+              (α = 1  ⇒  <i>P</i>(<i>m</i>) ~ <i>m</i><sup>−2</sup>)
+        </div>
+      </div>
+      <div class="card" style="border-left-color:#f1c40f;">
+        <h3 style="color:#f1c40f;">Preguntas Clave de Sustentación</h3>
+        • <b>¿Por qué emerge desigualdad (<i>G</i> = 0.50) si las reglas son justas?</b> Por combinatoria pura: en el símplex Σ<i>m</i><sub><i>i</i></sub> = <i>M</i> existen exponencialmente más microestados con muchos agentes cerca de <i>m</i> = 0 y pocos muy ricos que microestados cercanos a la igualdad.<br>
+        • <b>¿El equilibrio depende de la condición inicial?</b> No. Por <i>ergodicidad</i>, iniciar con igualdad absoluta (<i>G</i> = 0) o con el 1% concentrando toda la riqueza (<i>G</i> = 0.99) converge al mismo equilibrio de Boltzmann-Gibbs.<br>
+        • <b>¿Se cumple la Ley Cero de la Termodinámica?</b> Sí: al poner en contacto dos mercados con distinta temperatura económica <i>T</i><sub>e,1</sub> ≠ <i>T</i><sub>e,2</sub>, el dinero fluye hasta igualar <i>T</i><sub>e</sub> y maximizar <i>S</i><sub>1</sub> + <i>S</i><sub>2</sub>.
+      </div>`
+  }
+];
+
+let currentTheoryStep = 0;
+const theoryNav = document.getElementById('theoryNav');
+const theoryBody = document.getElementById('theoryBody');
+const lblStepCounter = document.getElementById('lblStepCounter');
+const btnPrevStep = document.getElementById('btnPrevStep');
+const btnNextStep = document.getElementById('btnNextStep');
+
+theorySteps.forEach((step, idx) => {
+  const b = document.createElement('button');
+  b.className = 'theory-step-btn';
+  b.textContent = step.title;
+  b.onclick = () => showTheoryStep(idx);
+  theoryNav.appendChild(b);
+});
+
+function showTheoryStep(idx) {
+  if (idx < 0 || idx >= theorySteps.length) return;
+  currentTheoryStep = idx;
+  [...theoryNav.children].forEach((b, i) => b.classList.toggle('active', i === idx));
+  theoryBody.innerHTML = theorySteps[idx].html;
+  lblStepCounter.textContent = `Sección ${idx + 1} de ${theorySteps.length} · ${theorySteps[idx].title}`;
+  btnPrevStep.disabled = idx === 0;
+  btnNextStep.disabled = idx === theorySteps.length - 1;
+}
+btnPrevStep.onclick = () => showTheoryStep(currentTheoryStep - 1);
+btnNextStep.onclick = () => showTheoryStep(currentTheoryStep + 1);
+showTheoryStep(0);
+
+// ==================== EVENTOS Y BUCLE PRINCIPAL ====================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'lab') { drawDistChart(); drawEntropyChart(); }
+  });
+});
+
+document.getElementById('selEnsemble').onchange = (e) => {
+  state.ensemble = e.target.value;
+  updateBanner(); drawDistChart(); drawEntropyChart();
+};
+document.getElementById('sldSubN').oninput = (e) => {
+  state.subN = Math.min(parseInt(e.target.value), Math.floor(state.numAgents / 2));
+  document.getElementById('lblSubN').textContent = `Tamaño sub-ensamble canónico (n): ${state.subN}`;
+  resetSubStats(); updateObservables(); updateBanner();
+};
+document.getElementById('btnPause').onclick = (e) => {
+  state.running = !state.running;
+  e.target.textContent = state.running ? 'Pausar' : 'Reanudar';
+};
+document.getElementById('btnStep').onclick = () => {
+  state.running = false;
+  document.getElementById('btnPause').textContent = 'Reanudar';
+  stepMCS(); updateObservables(); drawDistChart(); drawEntropyChart();
+};
+document.getElementById('btnJump').onclick = () => {
+  for (let i = 0; i < 100; i++) stepMCS();
+  updateObservables(); drawDistChart(); drawEntropyChart();
+};
+document.getElementById('btnReset').onclick = () => {
+  resetSimulation(); drawDistChart(); drawEntropyChart();
+};
+document.getElementById('btnExport').onclick = () => {
+  const te = getEconomicTemp();
+  const g = state.giniHist.length ? state.giniHist[state.giniHist.length - 1] : 0;
+  const s = state.entropyHist.length ? state.entropyHist[state.entropyHist.length - 1] : 0;
+  let csv = 'm_centro,P_microcanonica,P_canonica_sub,P_teorica,Te,Gini,Entropia_S\n';
+  for (let k = 0; k < NUM_BINS; k++) {
+    const m = (k + 0.5) * BIN_WIDTH;
+    csv += `${m.toFixed(4)},${state.pdfGlobal[k].toFixed(6)},${state.pdfCanon[k].toFixed(6)},${state.pdfTheory[k].toFixed(6)},${te.toFixed(4)},${g.toFixed(4)},${s.toFixed(4)}\n`;
+  }
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'laboratorio_econofisica_ud.csv';
+  a.click();
+};
+
+document.getElementById('selRegime').onchange = (e) => {
+  state.regime = e.target.value;
+  document.getElementById('sldLambda').disabled = (state.regime !== 'GAMMA');
+  resetSubStats(); updateObservables(); updateBanner();
+};
+document.getElementById('selInit').onchange = (e) => {
+  state.initCond = e.target.value;
+  resetSimulation();
+};
+document.getElementById('sldLambda').oninput = (e) => {
+  state.lambda = parseInt(e.target.value) / 100.0;
+  document.getElementById('lblLambda').textContent = `Propensión al ahorro (λ): ${state.lambda.toFixed(2)}`;
+  resetSubStats(); updateObservables(); updateBanner();
+};
+document.getElementById('sldAgents').onchange = (e) => {
+  state.numAgents = parseInt(e.target.value);
+  document.getElementById('lblAgents').textContent = `Agentes totales del universo (N): ${state.numAgents}`;
+  resetSimulation();
+};
+document.getElementById('sldSpeed').oninput = (e) => {
+  state.mcsPerFrame = parseInt(e.target.value);
+  document.getElementById('lblSpeed').textContent = `Velocidad (MCS / frame): ${state.mcsPerFrame}`;
+};
+document.getElementById('chkSemiLog').onchange = (e) => { state.semiLog = e.target.checked; drawDistChart(); };
+document.getElementById('chkGini').onchange = (e) => { state.showGini = e.target.checked; drawEntropyChart(); };
+
+// Experimentos guiados
+document.getElementById('exp1').onclick = () => {
+  document.getElementById('selEnsemble').value = 'MICRO'; state.ensemble = 'MICRO';
+  document.getElementById('selRegime').value = 'BG'; state.regime = 'BG';
+  document.getElementById('sldLambda').disabled = true;
+  document.getElementById('chkSemiLog').checked = true; state.semiLog = true;
+  for (let i = 0; i < 150; i++) stepMCS();
+  updateObservables(); updateBanner();
+};
+document.getElementById('exp2').onclick = () => {
+  document.getElementById('selEnsemble').value = 'CANON'; state.ensemble = 'CANON';
+  document.getElementById('selRegime').value = 'BG'; state.regime = 'BG';
+  document.getElementById('sldSubN').value = 100; state.subN = 100;
+  document.getElementById('lblSubN').textContent = 'Tamaño sub-ensamble canónico (n): 100';
+  document.getElementById('chkSemiLog').checked = false; state.semiLog = false;
+  resetSubStats();
+  for (let i = 0; i < 150; i++) stepMCS();
+  updateObservables(); updateBanner();
+};
+document.getElementById('exp3').onclick = () => {
+  document.getElementById('selEnsemble').value = 'EQUIV'; state.ensemble = 'EQUIV';
+  document.getElementById('selRegime').value = 'BG'; state.regime = 'BG';
+  document.getElementById('sldSubN').value = 250; state.subN = 250;
+  document.getElementById('lblSubN').textContent = 'Tamaño sub-ensamble canónico (n): 250';
+  document.getElementById('chkSemiLog').checked = false; state.semiLog = false;
+  resetSubStats();
+  for (let i = 0; i < 150; i++) stepMCS();
+  updateObservables(); updateBanner();
+};
+document.getElementById('exp4').onclick = () => {
+  document.getElementById('selEnsemble').value = 'MICRO'; state.ensemble = 'MICRO';
+  document.getElementById('selRegime').value = 'GAMMA'; state.regime = 'GAMMA';
+  document.getElementById('sldLambda').disabled = false;
+  document.getElementById('sldLambda').value = 60; state.lambda = 0.60;
+  document.getElementById('lblLambda').textContent = 'Propensión al ahorro (λ): 0.60';
+  document.getElementById('chkSemiLog').checked = false; state.semiLog = false;
+  resetSubStats();
+  for (let i = 0; i < 150; i++) stepMCS();
+  updateObservables(); updateBanner();
+};
+
+resetSimulation();
+function loop() {
+  if (state.running && document.getElementById('tab-lab').classList.contains('active')) {
+    for (let i = 0; i < state.mcsPerFrame; i++) stepMCS();
+    updateObservables();
+    drawDistChart();
+    drawEntropyChart();
+  }
+  requestAnimationFrame(loop);
+}
+window.addEventListener('resize', () => { drawDistChart(); drawEntropyChart(); });
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
